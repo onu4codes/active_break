@@ -1,1 +1,3 @@
-*.ncdata/imerg_raw/
+*.nc
+data/imerg_raw/
+data/imerg_raw/
