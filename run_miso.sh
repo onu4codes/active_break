@@ -23,3 +23,4 @@ echo "Host: $(hostname)"
 echo "Using python: $(which python)"
 
 python -u Scripts/create_miso_indices.py --from IMERG --input-dir "$INPUT_DIR" --plot-years 2005 2010 2015
+# python -u Scripts/create_miso_indices.py --from IMERG --input-dir /net/spaces/monsoon/anustup/IMERG_RAW --plot-years 2005 2010 2015

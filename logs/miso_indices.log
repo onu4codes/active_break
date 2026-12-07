@@ -1774,3 +1774,190 @@
 2026-12-07 21:50:27,591 - INFO - PC time series figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_timeseries_gpcp_selected.png
 2026-12-07 21:50:27,837 - INFO - EEOF figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/fig2_eeof_gpcp.png
 >>>>>>> 4bb105e69384f322904688cb3276990e67871882
+2026-12-07 16:29:55,278 - INFO - Selected dataset source: IMERG
+2026-12-07 16:29:55,302 - INFO - Using input directory: /net/spaces/monsoon/anustup/IMERG_RAW
+2026-12-07 16:29:55,302 - INFO - Starting MISO1&2 creation process...
+2026-12-07 16:46:09,472 - INFO - Selected dataset source: IMERG
+2026-12-07 16:46:09,475 - INFO - Using input directory: /net/spaces/monsoon/anustup/IMERG_RAW
+2026-12-07 16:46:09,475 - INFO - Starting MISO1&2 creation process...
+2026-12-07 16:46:10,832 - INFO - All 24 years found in cache, skipping raw file search.
+2026-12-07 16:46:10,833 - INFO - [1/24] Year 2001 already cached, skipping.
+2026-12-07 16:46:10,833 - INFO - [2/24] Year 2002 already cached, skipping.
+2026-12-07 16:46:10,833 - INFO - [3/24] Year 2003 already cached, skipping.
+2026-12-07 16:46:10,833 - INFO - [4/24] Year 2004 already cached, skipping.
+2026-12-07 16:46:10,834 - INFO - [5/24] Year 2005 already cached, skipping.
+2026-12-07 16:46:10,834 - INFO - [6/24] Year 2006 already cached, skipping.
+2026-12-07 16:46:10,834 - INFO - [7/24] Year 2007 already cached, skipping.
+2026-12-07 16:46:10,834 - INFO - [8/24] Year 2008 already cached, skipping.
+2026-12-07 16:46:10,834 - INFO - [9/24] Year 2009 already cached, skipping.
+2026-12-07 16:46:10,835 - INFO - [10/24] Year 2010 already cached, skipping.
+2026-12-07 16:46:10,835 - INFO - [11/24] Year 2011 already cached, skipping.
+2026-12-07 16:46:10,835 - INFO - [12/24] Year 2012 already cached, skipping.
+2026-12-07 16:46:10,835 - INFO - [13/24] Year 2013 already cached, skipping.
+2026-12-07 16:46:10,835 - INFO - [14/24] Year 2014 already cached, skipping.
+2026-12-07 16:46:10,836 - INFO - [15/24] Year 2015 already cached, skipping.
+2026-12-07 16:46:10,836 - INFO - [16/24] Year 2016 already cached, skipping.
+2026-12-07 16:46:10,836 - INFO - [17/24] Year 2017 already cached, skipping.
+2026-12-07 16:46:10,836 - INFO - [18/24] Year 2018 already cached, skipping.
+2026-12-07 16:46:10,837 - INFO - [19/24] Year 2019 already cached, skipping.
+2026-12-07 16:46:10,837 - INFO - [20/24] Year 2020 already cached, skipping.
+2026-12-07 16:46:10,837 - INFO - [21/24] Year 2021 already cached, skipping.
+2026-12-07 16:46:10,837 - INFO - [22/24] Year 2022 already cached, skipping.
+2026-12-07 16:46:10,837 - INFO - [23/24] Year 2023 already cached, skipping.
+2026-12-07 16:46:10,838 - INFO - [24/24] Year 2024 already cached, skipping.
+2026-12-07 16:46:10,838 - INFO - All 24 years are regridded. Building the combined dataset...
+2026-12-07 16:46:10,838 - INFO - Joining 24 regridded years along 'time'...
+2026-12-07 16:46:44,278 - INFO - Combined regridded dataset shape: {'time': 8766, 'longitude': 30, 'latitude': 40}
+2026-12-07 16:46:44,283 - INFO - Subsetting dataset for climatology period: 2001-01-01 to 2024-12-31
+2026-12-07 16:46:46,147 - INFO - Smooth climatology created for IMERG, dataset shape: {'dayofyear': 365, 'latitude': 40, 'longitude': 30}. Generating daily anomalies...
+2026-12-07 16:46:48,242 - INFO - Daily anomalies created for IMERG, dataset shape: {'time': 8760, 'longitude': 30, 'latitude': 40}. Filtering...
+2026-12-07 16:46:48,392 - INFO - Filtered dataset for IMERG, dataset shape: {'time': 3288, 'latitude': 29, 'longitude': 24}. Calculating longitudinal mean...
+2026-12-07 16:46:48,666 - INFO - Longitudinal mean for IMERG, shape: (3288, 29). Building lag matrix...
+2026-12-07 16:46:48,677 - INFO - Lag matrix built for IMERG, shape: (464, 2913). Creating covariance matrix...
+2026-12-07 16:46:48,724 - INFO - Covariance matrix created for IMERG, shape: (464, 464). Computing EOFs...
+2026-12-07 16:46:51,682 - INFO - EOFs computed for IMERG, EOF shape: (2, 464), explained variance: 21.630149612605873
+2026-12-07 16:46:51,682 - INFO - EOF signs applied for IMERG: (1, -1)
+2026-12-07 16:46:51,691 - INFO - EOF patterns saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/miso_imerg.npy
+2026-12-07 16:46:51,708 - INFO - PC standard deviations for IMERG: [40.45092532 38.28484291]
+2026-12-07 16:46:51,717 - INFO - PC standard deviations saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pc_std_imerg.npy
+2026-12-07 16:46:51,814 - INFO - Normalized PCs saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pcs_imerg.nc, shape {'time': 2913}
+2026-12-07 16:46:52,663 - INFO - PC time series figure saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pc_timeseries_imerg_selected.png
+2026-12-07 16:46:53,627 - INFO - EEOF figure saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/fig2_eeof_imerg.png
+2026-12-07 16:48:14,806 - INFO - Selected dataset source: IMERG
+2026-12-07 16:48:14,809 - INFO - Using input directory: /net/spaces/monsoon/anustup/IMERG_RAW
+2026-12-07 16:48:14,809 - INFO - Starting MISO1&2 creation process...
+2026-12-07 16:48:14,815 - INFO - All 24 years found in cache, skipping raw file search.
+2026-12-07 16:48:14,816 - INFO - [1/24] Year 2001 already cached, skipping.
+2026-12-07 16:48:14,816 - INFO - [2/24] Year 2002 already cached, skipping.
+2026-12-07 16:48:14,816 - INFO - [3/24] Year 2003 already cached, skipping.
+2026-12-07 16:48:14,816 - INFO - [4/24] Year 2004 already cached, skipping.
+2026-12-07 16:48:14,816 - INFO - [5/24] Year 2005 already cached, skipping.
+2026-12-07 16:48:14,817 - INFO - [6/24] Year 2006 already cached, skipping.
+2026-12-07 16:48:14,817 - INFO - [7/24] Year 2007 already cached, skipping.
+2026-12-07 16:48:14,817 - INFO - [8/24] Year 2008 already cached, skipping.
+2026-12-07 16:48:14,817 - INFO - [9/24] Year 2009 already cached, skipping.
+2026-12-07 16:48:14,817 - INFO - [10/24] Year 2010 already cached, skipping.
+2026-12-07 16:48:14,818 - INFO - [11/24] Year 2011 already cached, skipping.
+2026-12-07 16:48:14,818 - INFO - [12/24] Year 2012 already cached, skipping.
+2026-12-07 16:48:14,818 - INFO - [13/24] Year 2013 already cached, skipping.
+2026-12-07 16:48:14,818 - INFO - [14/24] Year 2014 already cached, skipping.
+2026-12-07 16:48:14,818 - INFO - [15/24] Year 2015 already cached, skipping.
+2026-12-07 16:48:14,819 - INFO - [16/24] Year 2016 already cached, skipping.
+2026-12-07 16:48:14,819 - INFO - [17/24] Year 2017 already cached, skipping.
+2026-12-07 16:48:14,819 - INFO - [18/24] Year 2018 already cached, skipping.
+2026-12-07 16:48:14,819 - INFO - [19/24] Year 2019 already cached, skipping.
+2026-12-07 16:48:14,819 - INFO - [20/24] Year 2020 already cached, skipping.
+2026-12-07 16:48:14,819 - INFO - [21/24] Year 2021 already cached, skipping.
+2026-12-07 16:48:14,820 - INFO - [22/24] Year 2022 already cached, skipping.
+2026-12-07 16:48:14,820 - INFO - [23/24] Year 2023 already cached, skipping.
+2026-12-07 16:48:14,820 - INFO - [24/24] Year 2024 already cached, skipping.
+2026-12-07 16:48:14,820 - INFO - All 24 years are regridded. Building the combined dataset...
+2026-12-07 16:48:14,820 - INFO - Joining 24 regridded years along 'time'...
+2026-12-07 16:48:28,963 - INFO - Combined regridded dataset shape: {'time': 8766, 'longitude': 30, 'latitude': 40}
+2026-12-07 16:48:28,967 - INFO - Subsetting dataset for climatology period: 2001-01-01 to 2024-12-31
+2026-12-07 16:48:30,195 - INFO - Smooth climatology created for IMERG, dataset shape: {'dayofyear': 365, 'latitude': 40, 'longitude': 30}. Generating daily anomalies...
+2026-12-07 16:48:30,797 - INFO - Daily anomalies created for IMERG, dataset shape: {'time': 8760, 'longitude': 30, 'latitude': 40}. Filtering...
+2026-12-07 16:48:30,927 - INFO - Filtered dataset for IMERG, dataset shape: {'time': 3288, 'latitude': 29, 'longitude': 24}. Calculating longitudinal mean...
+2026-12-07 16:48:30,974 - INFO - Longitudinal mean for IMERG, shape: (3288, 29). Building lag matrix...
+2026-12-07 16:48:30,982 - INFO - Lag matrix built for IMERG, shape: (464, 2913). Creating covariance matrix...
+2026-12-07 16:48:31,025 - INFO - Covariance matrix created for IMERG, shape: (464, 464). Computing EOFs...
+2026-12-07 16:48:34,399 - INFO - EOFs computed for IMERG, EOF shape: (2, 464), explained variance: 21.630149612605873
+2026-12-07 16:48:34,425 - INFO - EOF signs applied for IMERG: (-1, -1)
+2026-12-07 16:48:34,446 - INFO - EOF patterns saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/miso_imerg.npy
+2026-12-07 16:48:34,462 - INFO - PC standard deviations for IMERG: [40.45092532 38.28484291]
+2026-12-07 16:48:34,470 - INFO - PC standard deviations saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pc_std_imerg.npy
+2026-12-07 16:48:34,543 - INFO - Normalized PCs saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pcs_imerg.nc, shape {'time': 2913}
+2026-12-07 16:48:34,975 - INFO - PC time series figure saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pc_timeseries_imerg_selected.png
+2026-12-07 16:48:35,869 - INFO - EEOF figure saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/fig2_eeof_imerg.png
+2026-12-07 16:49:43,561 - INFO - Selected dataset source: IMERG
+2026-12-07 16:49:43,564 - INFO - Using input directory: /net/spaces/monsoon/anustup/IMERG_RAW
+2026-12-07 16:49:43,564 - INFO - Starting MISO1&2 creation process...
+2026-12-07 16:49:43,568 - INFO - All 24 years found in cache, skipping raw file search.
+2026-12-07 16:49:43,569 - INFO - [1/24] Year 2001 already cached, skipping.
+2026-12-07 16:49:43,569 - INFO - [2/24] Year 2002 already cached, skipping.
+2026-12-07 16:49:43,569 - INFO - [3/24] Year 2003 already cached, skipping.
+2026-12-07 16:49:43,569 - INFO - [4/24] Year 2004 already cached, skipping.
+2026-12-07 16:49:43,569 - INFO - [5/24] Year 2005 already cached, skipping.
+2026-12-07 16:49:43,570 - INFO - [6/24] Year 2006 already cached, skipping.
+2026-12-07 16:49:43,570 - INFO - [7/24] Year 2007 already cached, skipping.
+2026-12-07 16:49:43,570 - INFO - [8/24] Year 2008 already cached, skipping.
+2026-12-07 16:49:43,570 - INFO - [9/24] Year 2009 already cached, skipping.
+2026-12-07 16:49:43,570 - INFO - [10/24] Year 2010 already cached, skipping.
+2026-12-07 16:49:43,570 - INFO - [11/24] Year 2011 already cached, skipping.
+2026-12-07 16:49:43,571 - INFO - [12/24] Year 2012 already cached, skipping.
+2026-12-07 16:49:43,571 - INFO - [13/24] Year 2013 already cached, skipping.
+2026-12-07 16:49:43,571 - INFO - [14/24] Year 2014 already cached, skipping.
+2026-12-07 16:49:43,571 - INFO - [15/24] Year 2015 already cached, skipping.
+2026-12-07 16:49:43,571 - INFO - [16/24] Year 2016 already cached, skipping.
+2026-12-07 16:49:43,571 - INFO - [17/24] Year 2017 already cached, skipping.
+2026-12-07 16:49:43,571 - INFO - [18/24] Year 2018 already cached, skipping.
+2026-12-07 16:49:43,572 - INFO - [19/24] Year 2019 already cached, skipping.
+2026-12-07 16:49:43,572 - INFO - [20/24] Year 2020 already cached, skipping.
+2026-12-07 16:49:43,572 - INFO - [21/24] Year 2021 already cached, skipping.
+2026-12-07 16:49:43,572 - INFO - [22/24] Year 2022 already cached, skipping.
+2026-12-07 16:49:43,572 - INFO - [23/24] Year 2023 already cached, skipping.
+2026-12-07 16:49:43,572 - INFO - [24/24] Year 2024 already cached, skipping.
+2026-12-07 16:49:43,572 - INFO - All 24 years are regridded. Building the combined dataset...
+2026-12-07 16:49:43,573 - INFO - Joining 24 regridded years along 'time'...
+2026-12-07 16:49:59,447 - INFO - Combined regridded dataset shape: {'time': 8766, 'longitude': 30, 'latitude': 40}
+2026-12-07 16:49:59,454 - INFO - Subsetting dataset for climatology period: 2001-01-01 to 2024-12-31
+2026-12-07 16:50:01,183 - INFO - Smooth climatology created for IMERG, dataset shape: {'dayofyear': 365, 'latitude': 40, 'longitude': 30}. Generating daily anomalies...
+2026-12-07 16:50:02,328 - INFO - Daily anomalies created for IMERG, dataset shape: {'time': 8760, 'longitude': 30, 'latitude': 40}. Filtering...
+2026-12-07 16:50:02,475 - INFO - Filtered dataset for IMERG, dataset shape: {'time': 3288, 'latitude': 29, 'longitude': 24}. Calculating longitudinal mean...
+2026-12-07 16:50:02,507 - INFO - Longitudinal mean for IMERG, shape: (3288, 29). Building lag matrix...
+2026-12-07 16:50:02,516 - INFO - Lag matrix built for IMERG, shape: (464, 2913). Creating covariance matrix...
+2026-12-07 16:50:02,562 - INFO - Covariance matrix created for IMERG, shape: (464, 464). Computing EOFs...
+2026-12-07 16:50:06,531 - INFO - EOFs computed for IMERG, EOF shape: (2, 464), explained variance: 21.630149612605873
+2026-12-07 16:50:06,573 - INFO - EOF signs applied for IMERG: (-1, -1)
+2026-12-07 16:50:06,589 - INFO - EOF patterns saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/miso_imerg.npy
+2026-12-07 16:50:06,598 - INFO - PC standard deviations for IMERG: [40.45092532 38.28484291]
+2026-12-07 16:50:06,607 - INFO - PC standard deviations saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pc_std_imerg.npy
+2026-12-07 16:50:06,687 - INFO - Normalized PCs saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pcs_imerg.nc, shape {'time': 2913}
+2026-12-07 16:50:07,102 - INFO - PC time series figure saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pc_timeseries_imerg_selected.png
+2026-12-07 16:50:08,094 - INFO - EEOF figure saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/fig2_eeof_imerg.png
+2026-12-07 16:50:52,530 - INFO - Selected dataset source: IMERG
+2026-12-07 16:50:52,532 - INFO - Using input directory: /net/spaces/monsoon/anustup/IMERG_RAW
+2026-12-07 16:50:52,533 - INFO - Starting MISO1&2 creation process...
+2026-12-07 16:50:52,538 - INFO - All 24 years found in cache, skipping raw file search.
+2026-12-07 16:50:52,539 - INFO - [1/24] Year 2001 already cached, skipping.
+2026-12-07 16:50:52,539 - INFO - [2/24] Year 2002 already cached, skipping.
+2026-12-07 16:50:52,539 - INFO - [3/24] Year 2003 already cached, skipping.
+2026-12-07 16:50:52,540 - INFO - [4/24] Year 2004 already cached, skipping.
+2026-12-07 16:50:52,540 - INFO - [5/24] Year 2005 already cached, skipping.
+2026-12-07 16:50:52,540 - INFO - [6/24] Year 2006 already cached, skipping.
+2026-12-07 16:50:52,540 - INFO - [7/24] Year 2007 already cached, skipping.
+2026-12-07 16:50:52,541 - INFO - [8/24] Year 2008 already cached, skipping.
+2026-12-07 16:50:52,541 - INFO - [9/24] Year 2009 already cached, skipping.
+2026-12-07 16:50:52,541 - INFO - [10/24] Year 2010 already cached, skipping.
+2026-12-07 16:50:52,541 - INFO - [11/24] Year 2011 already cached, skipping.
+2026-12-07 16:50:52,541 - INFO - [12/24] Year 2012 already cached, skipping.
+2026-12-07 16:50:52,541 - INFO - [13/24] Year 2013 already cached, skipping.
+2026-12-07 16:50:52,542 - INFO - [14/24] Year 2014 already cached, skipping.
+2026-12-07 16:50:52,542 - INFO - [15/24] Year 2015 already cached, skipping.
+2026-12-07 16:50:52,542 - INFO - [16/24] Year 2016 already cached, skipping.
+2026-12-07 16:50:52,542 - INFO - [17/24] Year 2017 already cached, skipping.
+2026-12-07 16:50:52,542 - INFO - [18/24] Year 2018 already cached, skipping.
+2026-12-07 16:50:52,543 - INFO - [19/24] Year 2019 already cached, skipping.
+2026-12-07 16:50:52,543 - INFO - [20/24] Year 2020 already cached, skipping.
+2026-12-07 16:50:52,543 - INFO - [21/24] Year 2021 already cached, skipping.
+2026-12-07 16:50:52,543 - INFO - [22/24] Year 2022 already cached, skipping.
+2026-12-07 16:50:52,543 - INFO - [23/24] Year 2023 already cached, skipping.
+2026-12-07 16:50:52,544 - INFO - [24/24] Year 2024 already cached, skipping.
+2026-12-07 16:50:52,544 - INFO - All 24 years are regridded. Building the combined dataset...
+2026-12-07 16:50:52,544 - INFO - Joining 24 regridded years along 'time'...
+2026-12-07 16:51:07,606 - INFO - Combined regridded dataset shape: {'time': 8766, 'longitude': 30, 'latitude': 40}
+2026-12-07 16:51:07,613 - INFO - Subsetting dataset for climatology period: 2001-01-01 to 2024-12-31
+2026-12-07 16:51:08,477 - INFO - Smooth climatology created for IMERG, dataset shape: {'dayofyear': 365, 'latitude': 40, 'longitude': 30}. Generating daily anomalies...
+2026-12-07 16:51:08,968 - INFO - Daily anomalies created for IMERG, dataset shape: {'time': 8760, 'longitude': 30, 'latitude': 40}. Filtering...
+2026-12-07 16:51:09,058 - INFO - Filtered dataset for IMERG, dataset shape: {'time': 3288, 'latitude': 29, 'longitude': 24}. Calculating longitudinal mean...
+2026-12-07 16:51:09,137 - INFO - Longitudinal mean for IMERG, shape: (3288, 29). Building lag matrix...
+2026-12-07 16:51:09,147 - INFO - Lag matrix built for IMERG, shape: (464, 2913). Creating covariance matrix...
+2026-12-07 16:51:09,192 - INFO - Covariance matrix created for IMERG, shape: (464, 464). Computing EOFs...
+2026-12-07 16:51:12,245 - INFO - EOFs computed for IMERG, EOF shape: (2, 464), explained variance: 21.630149612605873
+2026-12-07 16:51:12,249 - INFO - EOF signs applied for IMERG: (-1, 1)
+2026-12-07 16:51:12,260 - INFO - EOF patterns saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/miso_imerg.npy
+2026-12-07 16:51:12,317 - INFO - PC standard deviations for IMERG: [40.45092532 38.28484291]
+2026-12-07 16:51:12,323 - INFO - PC standard deviations saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pc_std_imerg.npy
+2026-12-07 16:51:12,377 - INFO - Normalized PCs saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pcs_imerg.nc, shape {'time': 2913}
+2026-12-07 16:51:12,787 - INFO - PC time series figure saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pc_timeseries_imerg_selected.png
+2026-12-07 16:51:13,791 - INFO - EEOF figure saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/fig2_eeof_imerg.png
