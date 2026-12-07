@@ -34,7 +34,7 @@ logging.basicConfig(
 #   file_pattern : selects only the daily files, so derived files
 #                  (e.g. gpcp_combined.nc) sitting next to the year folders are ignored.
 #   year_regex   : extracts the year from each file name.
-#   eof_signs    : sign applied to each EOF mode (mode 1, mode 2) so the
+#   eof_signs    : sign applied once to each EOF mode (mode 1, mode 2) so the
 #                  patterns match the convention for that source.
 SOURCE_CONFIG = {
     "GPCP": {
@@ -61,9 +61,11 @@ LON_CANDIDATES = ("lon", "longitude")
 START_YEAR = 2001
 END_YEAR = 2024
 
-# Season: 17 May to 30 September = 137 days. Each PC date uses itself and the 15 days before it,
-# so each season gives 122 PCs, from 1 June to 30 September.
-SEASON_LEN = 137
+# Season: 17 May to 30 September = 137 days. The PC season is 1 June to 30 September
+# (122 days). Seasons are joined end to end and each PC uses the day t and the LAG days after it.
+SEASON_LEN = 137      # 17 May - 30 Sep
+PC_START = 15         # index of 1 June within the 17 May - 30 Sep season
+PC_LEN = SEASON_LEN - PC_START   # 122 days, 1 June - 30 Sep
 LAG = 15
 NEOF = 2
 
@@ -102,11 +104,6 @@ def parse_args():
         type=int,
         default=None,
         help="Years to show in the PC plot, e.g. --plot-years 2005 2010 2015. Default: every year.",
-    )
-    parser.add_argument(
-        "--plot-eeof",
-        action="store_true",
-        help="Also save the EEOF pattern figure (fig2). Off by default.",
     )
     return parser.parse_args()
 
@@ -318,53 +315,36 @@ def filter_ds(ds, start_date, end_date, lat_range, lon_range):
     return ds
 
 
-def build_lag_matrix_backward(precip, lag, season_len):
+def build_lag_matrix_forward(precip, years, lag, pc_start, pc_len, season_len):
     """
-    precip : (time, space), time made of whole seasons of season_len days.
-    For each season, the PC dates are the days from season day `lag` to the end of the season
-    (1 June to 30 September). For a PC date t, lag block k holds the precipitation on day t - k.
-    Returns (space * (lag + 1), n_seasons * (season_len - lag)).
+    precip : (time, space), whole 17 May - 30 Sep seasons of season_len days, one per year.
+    Keeps 1 June - 30 Sep of each season (pc_len days), joins the seasons end to end,
+    then builds forward lags: for the PC on day t, lag block k holds precipitation on day t + k.
+    The last `lag` days of the joined series have no full window and are dropped.
+    Returns:
+        x     : (space * (lag + 1), n_dates)
+        dates : DatetimeIndex, one date per column (the PC date t)
     """
     n_time, n_space = precip.shape
     n_seasons = n_time // season_len
-    ncol = season_len - lag
+    if n_seasons != len(years):
+        raise ValueError(f"{n_seasons} seasons in the data but {len(years)} years given.")
 
-    x = np.empty((n_space * (lag + 1), n_seasons * ncol), dtype=precip.dtype)
+    series = np.concatenate(
+        [precip[s * season_len + pc_start:(s + 1) * season_len] for s in range(n_seasons)],
+        axis=0,
+    )                                                  # (n_seasons * pc_len, space)
+    n_dates = series.shape[0] - lag
+
+    x = np.empty((n_space * (lag + 1), n_dates), dtype=precip.dtype)
     for k in range(lag + 1):
-        for s in range(n_seasons):
-            # Day for PC column j in this season is lag + j; lag block k uses day (lag + j - k)
-            start = s * season_len + (lag - k)
-            block = precip[start:start + ncol]          # (ncol, space)
-            x[k * n_space:(k + 1) * n_space, s * ncol:(s + 1) * ncol] = block.T
+        x[k * n_space:(k + 1) * n_space, :] = series[k:k + n_dates].T
 
-    return x
-
-
-def window_dates(pc, nlag=15, mode='seasonal', years=None,
-                 time=None, season_len=137):
-    """
-    Returns one end date per PC column.
-
-    mode='seasonal'   : PCs from build_lag_matrix_seasonal, season-major order.
-                        Needs `years` (the season years, e.g. range(2001, 2009)).
-    mode='full'       : PCs from a full-year lag matrix.
-                        Needs `time` (the full-year anomaly time values).
-    """
-    if mode == 'seasonal':
-        ncol = season_len - nlag
-        dates = []
-        for yr in years:
-            start = pd.Timestamp(f'{yr}-05-17')
-            dates.extend(start + pd.Timedelta(days=t + nlag) for t in range(ncol))
-        dates = pd.DatetimeIndex(dates)
-    elif mode == 'full':
-        dates = pd.DatetimeIndex(time)[nlag : nlag + pc.shape[1]]
-    else:
-        raise ValueError("mode must be 'seasonal' or 'full'")
-
-    assert len(dates) == pc.shape[1], (
-        f"{len(dates)} dates for {pc.shape[1]} PC columns")
-    return dates
+    all_dates = pd.DatetimeIndex(
+        np.concatenate([pd.date_range(f"{yr}-06-01", periods=pc_len).values for yr in years])
+    )
+    dates = all_dates[:n_dates]
+    return x, dates
 
 
 def compute_covariance_matrix(x, ddof=1):
@@ -530,7 +510,10 @@ def main():
     logging.info("Longitudinal mean for %s, shape: %s. Building lag matrix...",
                  source, precip_longitudinal_mean.shape)
 
-    lag_matrix = build_lag_matrix_backward(precip_longitudinal_mean, LAG, SEASON_LEN)
+    season_years = list(files_by_year.keys())
+    lag_matrix, pc_dates = build_lag_matrix_forward(
+        precip_longitudinal_mean, season_years, LAG, PC_START, PC_LEN, SEASON_LEN
+    )
     logging.info("Lag matrix built for %s, shape: %s. Creating covariance matrix...",
                  source, lag_matrix.shape)
 
@@ -542,7 +525,7 @@ def main():
     logging.info("EOFs computed for %s, EOF shape: %s, explained variance: %s",
                  source, eof.shape, np.sum(pvar))
 
-    # Apply the source-specific sign convention to each mode.
+    # Apply the source-specific flip from SOURCE_CONFIG to the eigh output, once.
     signs = np.array(cfg["eof_signs"], dtype=eof.dtype)[:, None]
     eof = eof * signs
     logging.info("EOF signs applied for %s: %s", source, cfg["eof_signs"])
@@ -557,17 +540,6 @@ def main():
     # Principal components: project each PC date's window onto the EOFs.
     x_anomaly = lag_matrix - column_mean
     pcs = eof @ x_anomaly                                # (NEOF, n_dates)
-
-    # One end date per PC column (1 June to 30 September in every season).
-    season_years = list(files_by_year.keys())
-    pc_dates = window_dates(pcs, nlag=LAG, mode="seasonal",
-                            years=season_years, season_len=SEASON_LEN)
-
-    # Check that every season starts on 1 June.
-    ncol = SEASON_LEN - LAG
-    first_dates = pd.DatetimeIndex(pc_dates)[::ncol].strftime("%m-%d")
-    if not np.all(first_dates == "06-01"):
-        raise ValueError("PC dates do not start on 1 June in every season. Check the time axis.")
 
     # Normalize each PC by its standard deviation over all years.
     pc_std = pcs.std(axis=1)                              # (NEOF,)
@@ -588,7 +560,7 @@ def main():
             "source": source,
             "description": "MISO principal components, normalized by their standard deviation "
                            f"over {START_YEAR}-{END_YEAR}. Dates are 1 June to 30 September; "
-                           f"each PC uses the date and the {LAG} days before it.",
+                           f"each PC uses the date and the {LAG} days after it (forward lags).",
         },
     )
     pc_ds["pc1"].attrs["long_name"] = "first principal component (normalized)"
@@ -609,14 +581,13 @@ def main():
     plt.close(fig3)
     logging.info("PC time series figure saved for %s at %s", source, pc_ts_file)
 
-    # EEOF pattern figure: only when --plot-eeof is given.
-    if args.plot_eeof:
-        lat = anomalies_ds["latitude"].values
-        fig2, axes2 = plot_fig2(eof, lat, len(lat), LAG + 1)
-        fig_file = out_dir / f"fig2_eeof_{source.lower()}.png"
-        fig2.savefig(fig_file, dpi=150)
-        plt.close(fig2)
-        logging.info("Figure saved for %s at %s", source, fig_file)
+    # EEOF pattern figure (always saved).
+    lat = anomalies_ds["latitude"].values
+    fig2, axes2 = plot_fig2(eof, lat, len(lat), LAG + 1)
+    fig_file = out_dir / f"fig2_eeof_{source.lower()}.png"
+    fig2.savefig(fig_file, dpi=150)
+    plt.close(fig2)
+    logging.info("EEOF figure saved for %s at %s", source, fig_file)
 
     ds.close()
     smooth_climatology_ds.close()
