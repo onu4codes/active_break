@@ -34,8 +34,6 @@ logging.basicConfig(
 #   file_pattern : selects only the daily files, so derived files
 #                  (e.g. gpcp_combined.nc) sitting next to the year folders are ignored.
 #   year_regex   : extracts the year from each file name.
-#   lat_name / lon_name : coordinate names inside the raw files. Check these if a
-#                  run fails with a "not found" error.
 #   eof_signs    : sign applied to each EOF mode (mode 1, mode 2) so the
 #                  patterns match the convention for that source.
 SOURCE_CONFIG = {
@@ -44,8 +42,6 @@ SOURCE_CONFIG = {
         "var_name": "precip",
         "file_pattern": "gpcp_v01r03_daily_d*.nc",
         "year_regex": r"_d(\d{4})\d{4}_",
-        "lat_name": "lat",
-        "lon_name": "lon",
         "eof_signs": (-1, 1),    # flip the first mode only
     },
     "IMERG": {
@@ -53,15 +49,23 @@ SOURCE_CONFIG = {
         "var_name": "precipitation",
         "file_pattern": "3B-DAY.MS.MRG.3IMERG.*.nc4",
         "year_regex": r"3IMERG\.(\d{4})\d{4}-",
-        "lat_name": "lat",
-        "lon_name": "lon",
-        "eof_signs": (1, -1),   
+        "eof_signs": (1, -1),
     },
 }
 
-# Years the analysis uses (climatology and filter both cover 2001-2024)
+# Names the coordinates may have in the raw files. The first one found is used.
+LAT_CANDIDATES = ("lat", "latitude")
+LON_CANDIDATES = ("lon", "longitude")
+
+# Years the analysis uses
 START_YEAR = 2001
 END_YEAR = 2024
+
+# Season: 17 May to 30 September = 137 days. Each PC date uses itself and the 15 days before it,
+# so each season gives 122 PCs, from 1 June to 30 September.
+SEASON_LEN = 137
+LAG = 15
+NEOF = 2
 
 # Crop applied to each file as it is read: the study box plus 4 degrees on each side.
 CROP_LAT = (-16, 34)
@@ -92,7 +96,30 @@ def parse_args():
         action="store_true",
         help="Ignore and delete the yearly cache, then reprocess every year.",
     )
+    parser.add_argument(
+        "--plot-years",
+        nargs="+",
+        type=int,
+        default=None,
+        help="Years to show in the PC plot, e.g. --plot-years 2005 2010 2015. Default: every year.",
+    )
+    parser.add_argument(
+        "--plot-eeof",
+        action="store_true",
+        help="Also save the EEOF pattern figure (fig2). Off by default.",
+    )
     return parser.parse_args()
+
+
+def find_coord(ds: xr.Dataset, candidates: tuple, label: str) -> str:
+    """Returns the first candidate name that exists as a coordinate or dimension in ds."""
+    for name in candidates:
+        if name in ds.coords or name in ds.dims:
+            return name
+    raise KeyError(
+        f"No {label} coordinate found. Looked for {list(candidates)}; "
+        f"the file has coordinates {list(ds.coords)}."
+    )
 
 
 def find_files_by_year(source: str, input_path: Path) -> dict:
@@ -126,14 +153,22 @@ def find_files_by_year(source: str, input_path: Path) -> dict:
 
 def load_year(source: str, files: list) -> xr.Dataset:
     """Opens one year's daily files, crops each to the study region, and loads them into memory."""
-    cfg = SOURCE_CONFIG[source]
-    var = cfg["var_name"]
-    lat_name, lon_name = cfg["lat_name"], cfg["lon_name"]
+    var = SOURCE_CONFIG[source]["var_name"]
 
     def crop(ds):
-        # Keep only the variable, cropped to the study region plus margin.
-        ds = ds[[var]].sel({lat_name: slice(*CROP_LAT), lon_name: slice(*CROP_LON)})
-        # Standardise coordinate names so the rest of the script works for both sources.
+        if var not in ds.data_vars:
+            raise KeyError(
+                f"Variable '{var}' not found in {source} file. "
+                f"Available variables: {list(ds.data_vars)}."
+            )
+
+        lat_name = find_coord(ds, LAT_CANDIDATES, "latitude")
+        lon_name = find_coord(ds, LON_CANDIDATES, "longitude")
+
+        # Keep only the variable, sorted so the crop works whichever way latitude is stored.
+        ds = ds[[var]].sortby(lat_name).sortby(lon_name)
+        ds = ds.sel({lat_name: slice(*CROP_LAT), lon_name: slice(*CROP_LON)})
+
         rename = {}
         if lat_name != "lat":
             rename[lat_name] = "lat"
@@ -197,7 +232,6 @@ def load_all_regridded(cache_files: list) -> xr.Dataset:
         coords="minimal",
         compat="override",
     ).sortby("time")
-    # Fix the dimension order: time, latitude, longitude. Any other dimensions keep their order.
     combined = combined.transpose("time", "latitude", "longitude", ...).load()
     logging.info("Combined regridded dataset shape: %s", dict(combined.sizes))
     return combined
@@ -284,26 +318,53 @@ def filter_ds(ds, start_date, end_date, lat_range, lon_range):
     return ds
 
 
-def build_lag_matrix_seasonal(precip_longitudinal_mean, lag, season_len=122):
+def build_lag_matrix_backward(precip, lag, season_len):
     """
-    precip_longitudinal_mean : (time, space), time already whole seasons of season_len days.
-    lag : number of lagged days (0..lag are stacked).
+    precip : (time, space), time made of whole seasons of season_len days.
+    For each season, the PC dates are the days from season day `lag` to the end of the season
+    (1 June to 30 September). For a PC date t, lag block k holds the precipitation on day t - k.
     Returns (space * (lag + 1), n_seasons * (season_len - lag)).
     """
-    n_time, n_space = precip_longitudinal_mean.shape
+    n_time, n_space = precip.shape
     n_seasons = n_time // season_len
     ncol = season_len - lag
 
-    x = np.full((n_space * (lag + 1), n_seasons, ncol), np.nan,
-                dtype=precip_longitudinal_mean.dtype)
+    x = np.empty((n_space * (lag + 1), n_seasons * ncol), dtype=precip.dtype)
+    for k in range(lag + 1):
+        for s in range(n_seasons):
+            # Day for PC column j in this season is lag + j; lag block k uses day (lag + j - k)
+            start = s * season_len + (lag - k)
+            block = precip[start:start + ncol]          # (ncol, space)
+            x[k * n_space:(k + 1) * n_space, s * ncol:(s + 1) * ncol] = block.T
 
-    for lag_day in range(lag + 1):
-        for season in range(n_seasons):
-            start = season * season_len + lag_day
-            x[lag_day * n_space:(lag_day + 1) * n_space, season, :] = \
-                precip_longitudinal_mean[start:start + ncol].T
+    return x
 
-    return x.reshape(x.shape[0], -1)
+
+def window_dates(pc, nlag=15, mode='seasonal', years=None,
+                 time=None, season_len=137):
+    """
+    Returns one end date per PC column.
+
+    mode='seasonal'   : PCs from build_lag_matrix_seasonal, season-major order.
+                        Needs `years` (the season years, e.g. range(2001, 2009)).
+    mode='full'       : PCs from a full-year lag matrix.
+                        Needs `time` (the full-year anomaly time values).
+    """
+    if mode == 'seasonal':
+        ncol = season_len - nlag
+        dates = []
+        for yr in years:
+            start = pd.Timestamp(f'{yr}-05-17')
+            dates.extend(start + pd.Timedelta(days=t + nlag) for t in range(ncol))
+        dates = pd.DatetimeIndex(dates)
+    elif mode == 'full':
+        dates = pd.DatetimeIndex(time)[nlag : nlag + pc.shape[1]]
+    else:
+        raise ValueError("mode must be 'seasonal' or 'full'")
+
+    assert len(dates) == pc.shape[1], (
+        f"{len(dates)} dates for {pc.shape[1]} PC columns")
+    return dates
 
 
 def compute_covariance_matrix(x, ddof=1):
@@ -327,11 +388,6 @@ def reshape_eof_by_lag(eof, nlat, NL):
     """Reshapes (neof, nlat*NL) -> (neof, NL, nlat)."""
     neof = eof.shape[0]
     return eof.reshape(neof, NL, nlat)
-
-
-def compute_principle_components(eof, x_anomaly):
-    pc = eof @ x_anomaly
-    return pc
 
 
 def plot_fig2(eof, lat, nlat, NL, lags_to_show=None, mode_signs=(1, 1)):
@@ -363,6 +419,58 @@ def plot_fig2(eof, lat, nlat, NL, lags_to_show=None, mode_signs=(1, 1)):
     axes[0].legend(loc="upper right", fontsize=8)
     plt.tight_layout()
     return fig, axes
+
+
+def plot_fig3(pc, dates, years=None, title=""):
+    """
+    Recreates Fig. 3: PC1 (solid blue) and PC2 (dotted red), each normalized
+    by its own standard deviation. Only window end dates from 1 Jun to 30 Sep
+    are plotted, seasons back to back, with one tick per year.
+
+    pc    : (2, ncol) PCs
+    dates : DatetimeIndex of window end dates, length ncol
+    years : list of years to plot, e.g. [2005, 2010]. None plots every year.
+    """
+    pc1 = pc[0] / pc[0].std()
+    pc2 = pc[1] / pc[1].std()
+
+    dates = pd.DatetimeIndex(dates)
+    yrs = dates.year.values
+
+    md = dates.month * 100 + dates.day                       # 601 = 1 Jun, 930 = 30 Sep
+    mask = (md >= 601) & (md <= 930)
+    if years is not None:
+        mask &= np.isin(yrs, years)
+    if not mask.any():
+        raise ValueError(f"None of the requested years {years} are in the PC data.")
+
+    pc1_sel = pc1[mask]
+    pc2_sel = pc2[mask]
+    years_sel = yrs[mask]
+
+    x = np.arange(mask.sum())
+
+    tick_pos, tick_lab = [], []
+    for yr in np.unique(years_sel):
+        first = np.where(years_sel == yr)[0][0]
+        tick_pos.append(x[first])
+        tick_lab.append(str(yr))
+
+    fig, ax = plt.subplots(figsize=(14, 4))
+    ax.plot(x, pc1_sel, color='blue', linestyle='-', linewidth=1.2, label='PC1 (normalized)')
+    ax.plot(x, pc2_sel, color='red', linestyle=':', linewidth=1.5, label='PC2 (normalized)')
+    ax.axhline(0, color='gray', linewidth=0.5, linestyle=':')
+
+    ax.set_xticks(tick_pos)
+    ax.set_xticklabels(tick_lab)
+    ax.set_xlim(x[0], x[-1])
+    if title:
+        ax.set_title(title)
+    ax.set_ylabel("Normalized amplitude")
+    ax.set_xlabel("Year")
+    ax.legend(loc='upper right', fontsize=9)
+    plt.tight_layout()
+    return fig, ax
 
 
 def main():
@@ -405,7 +513,7 @@ def main():
                  source, dict(anomalies_ds.sizes))
 
     # 1.5-degree cell centers inside the study box
-    anomalies_ds = filter_ds(anomalies_ds, start_date="20010101", end_date="20241231",
+    anomalies_ds = filter_ds(anomalies_ds, start_date=f"{START_YEAR}0101", end_date=f"{END_YEAR}1231",
                              lat_range=[-12.5, 30.5], lon_range=[60.5, 95.5])
     anomalies_ds = anomalies_ds.fillna(0)
     logging.info("Filtered dataset for %s, dataset shape: %s. Calculating longitudinal mean...",
@@ -413,10 +521,16 @@ def main():
 
     # Average over longitude (by name), leaving (time, latitude)
     precip_longitudinal_mean = anomalies_ds[var].mean(dim="longitude").values
+    n_time = precip_longitudinal_mean.shape[0]
+    if n_time % SEASON_LEN != 0:
+        raise ValueError(
+            f"Filtered time has {n_time} days, which is not a whole number of "
+            f"{SEASON_LEN}-day seasons. Check for missing days in the input."
+        )
     logging.info("Longitudinal mean for %s, shape: %s. Building lag matrix...",
                  source, precip_longitudinal_mean.shape)
 
-    lag_matrix = build_lag_matrix_seasonal(precip_longitudinal_mean, 15, season_len=137)
+    lag_matrix = build_lag_matrix_backward(precip_longitudinal_mean, LAG, SEASON_LEN)
     logging.info("Lag matrix built for %s, shape: %s. Creating covariance matrix...",
                  source, lag_matrix.shape)
 
@@ -424,7 +538,7 @@ def main():
     logging.info("Covariance matrix created for %s, shape: %s. Computing EOFs...",
                  source, covariance_matrix.shape)
 
-    eof, pvar, egn_values = compute_eof(covariance_matrix)
+    eof, pvar, egn_values = compute_eof(covariance_matrix, neof=NEOF)
     logging.info("EOFs computed for %s, EOF shape: %s, explained variance: %s",
                  source, eof.shape, np.sum(pvar))
 
@@ -433,20 +547,76 @@ def main():
     eof = eof * signs
     logging.info("EOF signs applied for %s: %s", source, cfg["eof_signs"])
 
-    x_anomaly = lag_matrix - column_mean
-    pc = compute_principle_components(eof, x_anomaly)
-
     out_dir = REPO_ROOT / "data" / "indices"
     out_dir.mkdir(parents=True, exist_ok=True)
+
     out_file = out_dir / f"miso_{source.lower()}.npy"
     np.save(out_file, eof)
-    logging.info("MISO indices computed and saved for %s at %s", source, out_file)
+    logging.info("EOF patterns saved for %s at %s", source, out_file)
 
-    lat = anomalies_ds["latitude"].values
-    fig2, axes2 = plot_fig2(eof, lat, len(lat), 16)
-    fig_file = out_dir / f"fig2_eeof_{source.lower()}.png"
-    fig2.savefig(fig_file, dpi=150)
-    logging.info("Figure saved for %s at %s", source, fig_file)
+    # Principal components: project each PC date's window onto the EOFs.
+    x_anomaly = lag_matrix - column_mean
+    pcs = eof @ x_anomaly                                # (NEOF, n_dates)
+
+    # One end date per PC column (1 June to 30 September in every season).
+    season_years = list(files_by_year.keys())
+    pc_dates = window_dates(pcs, nlag=LAG, mode="seasonal",
+                            years=season_years, season_len=SEASON_LEN)
+
+    # Check that every season starts on 1 June.
+    ncol = SEASON_LEN - LAG
+    first_dates = pd.DatetimeIndex(pc_dates)[::ncol].strftime("%m-%d")
+    if not np.all(first_dates == "06-01"):
+        raise ValueError("PC dates do not start on 1 June in every season. Check the time axis.")
+
+    # Normalize each PC by its standard deviation over all years.
+    pc_std = pcs.std(axis=1)                              # (NEOF,)
+    pcs_norm = pcs / pc_std[:, None]
+    logging.info("PC standard deviations for %s: %s", source, pc_std)
+
+    pc_std_file = out_dir / f"pc_std_{source.lower()}.npy"
+    np.save(pc_std_file, pc_std)
+    logging.info("PC standard deviations saved for %s at %s", source, pc_std_file)
+
+    pc_ds = xr.Dataset(
+        {
+            "pc1": ("time", pcs_norm[0]),
+            "pc2": ("time", pcs_norm[1]),
+        },
+        coords={"time": pc_dates},
+        attrs={
+            "source": source,
+            "description": "MISO principal components, normalized by their standard deviation "
+                           f"over {START_YEAR}-{END_YEAR}. Dates are 1 June to 30 September; "
+                           f"each PC uses the date and the {LAG} days before it.",
+        },
+    )
+    pc_ds["pc1"].attrs["long_name"] = "first principal component (normalized)"
+    pc_ds["pc2"].attrs["long_name"] = "second principal component (normalized)"
+
+    pc_file = out_dir / f"pcs_{source.lower()}.nc"
+    pc_ds.to_netcdf(pc_file)
+    logging.info("Normalized PCs saved for %s at %s, shape %s", source, pc_file, dict(pc_ds.sizes))
+
+    # PC plot (Fig. 3 style). Use --plot-years to choose the years.
+    if args.plot_years:
+        pc_ts_file = out_dir / f"pc_timeseries_{source.lower()}_selected.png"
+    else:
+        pc_ts_file = out_dir / f"pc_timeseries_{source.lower()}.png"
+    fig3, ax3 = plot_fig3(pcs_norm, pc_dates, years=args.plot_years,
+                          title=f"MISO principal components, {source}")
+    fig3.savefig(pc_ts_file, dpi=150)
+    plt.close(fig3)
+    logging.info("PC time series figure saved for %s at %s", source, pc_ts_file)
+
+    # EEOF pattern figure: only when --plot-eeof is given.
+    if args.plot_eeof:
+        lat = anomalies_ds["latitude"].values
+        fig2, axes2 = plot_fig2(eof, lat, len(lat), LAG + 1)
+        fig_file = out_dir / f"fig2_eeof_{source.lower()}.png"
+        fig2.savefig(fig_file, dpi=150)
+        plt.close(fig2)
+        logging.info("Figure saved for %s at %s", source, fig_file)
 
     ds.close()
     smooth_climatology_ds.close()

@@ -1,5 +1,5 @@
 *.nc
-data/imerg_raw/
+!data/indices/pcs_gpcp.nc
 data/imerg_raw/
 *.err
 *.out
