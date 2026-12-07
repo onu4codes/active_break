@@ -49,7 +49,7 @@ SOURCE_CONFIG = {
         "var_name": "precipitation",
         "file_pattern": "3B-DAY.MS.MRG.3IMERG.*.nc4",
         "year_regex": r"3IMERG\.(\d{4})\d{4}-",
-        "eof_signs": (1, -1),
+        "eof_signs": (-1, 1),
     },
 }
 
