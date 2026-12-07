@@ -1361,6 +1361,7 @@
 2026-12-07 19:55:15,894 - INFO - PC standard deviations saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_std_gpcp.npy
 2026-12-07 19:55:15,901 - INFO - Normalized PCs saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pcs_gpcp.nc, shape {'time': 2928}
 2026-12-07 19:55:16,023 - INFO - PC time series figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_timeseries_gpcp_selected.png
+<<<<<<< HEAD
 2026-12-07 14:49:42,799 - INFO - Selected dataset source: IMERG
 2026-12-07 14:49:42,802 - INFO - Using input directory: /net/spaces/monsoon/anustup/IMERG_RAW
 2026-12-07 14:49:42,802 - INFO - Starting MISO1&2 creation process...
@@ -1406,3 +1407,370 @@
 2026-12-07 14:56:01,934 - INFO - PC standard deviations saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pc_std_imerg.npy
 2026-12-07 14:56:02,016 - INFO - Normalized PCs saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pcs_imerg.nc, shape {'time': 2928}
 2026-12-07 14:56:02,522 - INFO - PC time series figure saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pc_timeseries_imerg_selected.png
+=======
+2026-12-07 20:30:56,359 - INFO - Selected dataset source: GPCP
+2026-12-07 20:30:56,359 - INFO - Using input directory: /Users/admin/Documents/GitHub/active_break/data/raw/gpcp_raw
+2026-12-07 20:30:56,359 - INFO - Starting MISO1&2 creation process...
+2026-12-07 20:30:56,601 - INFO - Found 8766 GPCP daily files across 24 years (2001-2024).
+2026-12-07 20:30:56,601 - INFO - [1/24] Year 2001 already cached, skipping.
+2026-12-07 20:30:56,601 - INFO - [2/24] Year 2002 already cached, skipping.
+2026-12-07 20:30:56,601 - INFO - [3/24] Year 2003 already cached, skipping.
+2026-12-07 20:30:56,601 - INFO - [4/24] Year 2004 already cached, skipping.
+2026-12-07 20:30:56,601 - INFO - [5/24] Year 2005 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [6/24] Year 2006 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [7/24] Year 2007 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [8/24] Year 2008 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [9/24] Year 2009 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [10/24] Year 2010 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [11/24] Year 2011 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [12/24] Year 2012 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [13/24] Year 2013 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [14/24] Year 2014 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [15/24] Year 2015 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [16/24] Year 2016 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [17/24] Year 2017 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [18/24] Year 2018 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [19/24] Year 2019 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [20/24] Year 2020 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [21/24] Year 2021 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [22/24] Year 2022 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [23/24] Year 2023 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - [24/24] Year 2024 already cached, skipping.
+2026-12-07 20:30:56,602 - INFO - All 24 years are regridded. Building the combined dataset...
+2026-12-07 20:30:56,602 - INFO - Joining 24 regridded years along 'time'...
+2026-12-07 20:31:00,123 - INFO - Combined regridded dataset shape: {'time': 8766, 'latitude': 40, 'longitude': 30}
+2026-12-07 20:31:00,123 - INFO - Subsetting dataset for climatology period: 2001-01-01 to 2024-12-31
+2026-12-07 20:31:00,262 - INFO - Smooth climatology created for GPCP, dataset shape: {'dayofyear': 365, 'latitude': 40, 'longitude': 30}. Generating daily anomalies...
+2026-12-07 20:31:00,318 - INFO - Daily anomalies created for GPCP, dataset shape: {'time': 8760, 'longitude': 30, 'latitude': 40}. Filtering...
+2026-12-07 20:31:00,337 - INFO - Filtered dataset for GPCP, dataset shape: {'time': 3288, 'latitude': 29, 'longitude': 24}. Calculating longitudinal mean...
+2026-12-07 20:31:00,345 - INFO - Longitudinal mean for GPCP, shape: (3288, 29). Building lag matrix...
+2026-12-07 20:31:00,346 - INFO - Lag matrix built for GPCP, shape: (464, 2928). Creating covariance matrix...
+2026-12-07 20:31:00,362 - INFO - Covariance matrix created for GPCP, shape: (464, 464). Computing EOFs...
+2026-12-07 20:31:00,425 - INFO - EOFs computed for GPCP, EOF shape: (2, 464), explained variance: 23.559247859030037
+2026-12-07 20:31:00,425 - INFO - EOF signs applied for GPCP: (1, 1)
+2026-12-07 20:31:00,430 - INFO - EOF patterns saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/miso_gpcp.npy
+2026-12-07 20:31:00,443 - INFO - PC standard deviations for GPCP: [31.9550259  30.47631795]
+2026-12-07 20:31:00,444 - INFO - PC standard deviations saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_std_gpcp.npy
+2026-12-07 20:31:00,451 - INFO - Normalized PCs saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pcs_gpcp.nc, shape {'time': 2928}
+2026-12-07 20:31:00,524 - INFO - PC time series figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_timeseries_gpcp_selected.png
+2026-12-07 21:04:29,355 - INFO - Selected dataset source: GPCP
+2026-12-07 21:04:29,355 - INFO - Using input directory: /Users/admin/Documents/GitHub/active_break/data/raw/gpcp_raw
+2026-12-07 21:04:29,355 - INFO - Starting MISO1&2 creation process...
+2026-12-07 21:04:29,501 - INFO - Found 8766 GPCP daily files across 24 years (2001-2024).
+2026-12-07 21:04:29,501 - INFO - [1/24] Year 2001 already cached, skipping.
+2026-12-07 21:04:29,501 - INFO - [2/24] Year 2002 already cached, skipping.
+2026-12-07 21:04:29,501 - INFO - [3/24] Year 2003 already cached, skipping.
+2026-12-07 21:04:29,501 - INFO - [4/24] Year 2004 already cached, skipping.
+2026-12-07 21:04:29,501 - INFO - [5/24] Year 2005 already cached, skipping.
+2026-12-07 21:04:29,501 - INFO - [6/24] Year 2006 already cached, skipping.
+2026-12-07 21:04:29,501 - INFO - [7/24] Year 2007 already cached, skipping.
+2026-12-07 21:04:29,501 - INFO - [8/24] Year 2008 already cached, skipping.
+2026-12-07 21:04:29,501 - INFO - [9/24] Year 2009 already cached, skipping.
+2026-12-07 21:04:29,501 - INFO - [10/24] Year 2010 already cached, skipping.
+2026-12-07 21:04:29,501 - INFO - [11/24] Year 2011 already cached, skipping.
+2026-12-07 21:04:29,501 - INFO - [12/24] Year 2012 already cached, skipping.
+2026-12-07 21:04:29,501 - INFO - [13/24] Year 2013 already cached, skipping.
+2026-12-07 21:04:29,501 - INFO - [14/24] Year 2014 already cached, skipping.
+2026-12-07 21:04:29,501 - INFO - [15/24] Year 2015 already cached, skipping.
+2026-12-07 21:04:29,502 - INFO - [16/24] Year 2016 already cached, skipping.
+2026-12-07 21:04:29,502 - INFO - [17/24] Year 2017 already cached, skipping.
+2026-12-07 21:04:29,502 - INFO - [18/24] Year 2018 already cached, skipping.
+2026-12-07 21:04:29,502 - INFO - [19/24] Year 2019 already cached, skipping.
+2026-12-07 21:04:29,502 - INFO - [20/24] Year 2020 already cached, skipping.
+2026-12-07 21:04:29,502 - INFO - [21/24] Year 2021 already cached, skipping.
+2026-12-07 21:04:29,502 - INFO - [22/24] Year 2022 already cached, skipping.
+2026-12-07 21:04:29,502 - INFO - [23/24] Year 2023 already cached, skipping.
+2026-12-07 21:04:29,502 - INFO - [24/24] Year 2024 already cached, skipping.
+2026-12-07 21:04:29,502 - INFO - All 24 years are regridded. Building the combined dataset...
+2026-12-07 21:04:29,502 - INFO - Joining 24 regridded years along 'time'...
+2026-12-07 21:04:33,074 - INFO - Combined regridded dataset shape: {'time': 8766, 'latitude': 40, 'longitude': 30}
+2026-12-07 21:04:33,074 - INFO - Subsetting dataset for climatology period: 2001-01-01 to 2024-12-31
+2026-12-07 21:04:33,234 - INFO - Smooth climatology created for GPCP, dataset shape: {'dayofyear': 365, 'latitude': 40, 'longitude': 30}. Generating daily anomalies...
+2026-12-07 21:04:33,289 - INFO - Daily anomalies created for GPCP, dataset shape: {'time': 8760, 'longitude': 30, 'latitude': 40}. Filtering...
+2026-12-07 21:04:33,307 - INFO - Filtered dataset for GPCP, dataset shape: {'time': 3288, 'latitude': 29, 'longitude': 24}. Calculating longitudinal mean...
+2026-12-07 21:04:33,313 - INFO - Longitudinal mean for GPCP, shape: (3288, 29). Building lag matrix...
+2026-12-07 21:04:33,315 - INFO - Lag matrix built for GPCP, shape: (464, 2928). Creating covariance matrix...
+2026-12-07 21:04:33,327 - INFO - Covariance matrix created for GPCP, shape: (464, 464). Computing EOFs...
+2026-12-07 21:04:33,362 - INFO - EOFs computed for GPCP, EOF shape: (2, 464), explained variance: 23.559247859030037
+2026-12-07 21:04:33,363 - INFO - EOF signs applied for GPCP: (-1, 1)
+2026-12-07 21:04:33,363 - INFO - EOF patterns saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/miso_gpcp.npy
+2026-12-07 21:04:33,380 - INFO - PC standard deviations for GPCP: [31.9550259  30.47631795]
+2026-12-07 21:04:33,381 - INFO - PC standard deviations saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_std_gpcp.npy
+2026-12-07 21:04:33,390 - INFO - Normalized PCs saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pcs_gpcp.nc, shape {'time': 2928}
+2026-12-07 21:04:33,470 - INFO - PC time series figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_timeseries_gpcp_selected.png
+2026-12-07 21:16:46,416 - INFO - Selected dataset source: GPCP
+2026-12-07 21:16:46,416 - INFO - Using input directory: /Users/admin/Documents/GitHub/active_break/data/raw/gpcp_raw
+2026-12-07 21:16:46,416 - INFO - Starting MISO1&2 creation process...
+2026-12-07 21:16:46,560 - INFO - Found 8766 GPCP daily files across 24 years (2001-2024).
+2026-12-07 21:16:46,560 - INFO - [1/24] Year 2001 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [2/24] Year 2002 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [3/24] Year 2003 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [4/24] Year 2004 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [5/24] Year 2005 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [6/24] Year 2006 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [7/24] Year 2007 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [8/24] Year 2008 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [9/24] Year 2009 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [10/24] Year 2010 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [11/24] Year 2011 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [12/24] Year 2012 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [13/24] Year 2013 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [14/24] Year 2014 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [15/24] Year 2015 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [16/24] Year 2016 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [17/24] Year 2017 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [18/24] Year 2018 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [19/24] Year 2019 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [20/24] Year 2020 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [21/24] Year 2021 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [22/24] Year 2022 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [23/24] Year 2023 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - [24/24] Year 2024 already cached, skipping.
+2026-12-07 21:16:46,560 - INFO - All 24 years are regridded. Building the combined dataset...
+2026-12-07 21:16:46,560 - INFO - Joining 24 regridded years along 'time'...
+2026-12-07 21:16:50,022 - INFO - Combined regridded dataset shape: {'time': 8766, 'latitude': 40, 'longitude': 30}
+2026-12-07 21:16:50,022 - INFO - Subsetting dataset for climatology period: 2001-01-01 to 2024-12-31
+2026-12-07 21:16:50,162 - INFO - Smooth climatology created for GPCP, dataset shape: {'dayofyear': 365, 'latitude': 40, 'longitude': 30}. Generating daily anomalies...
+2026-12-07 21:16:50,216 - INFO - Daily anomalies created for GPCP, dataset shape: {'time': 8760, 'longitude': 30, 'latitude': 40}. Filtering...
+2026-12-07 21:16:50,231 - INFO - Filtered dataset for GPCP, dataset shape: {'time': 3288, 'latitude': 29, 'longitude': 24}. Calculating longitudinal mean...
+2026-12-07 21:16:50,237 - INFO - Longitudinal mean for GPCP, shape: (3288, 29). Building lag matrix...
+2026-12-07 21:16:50,238 - INFO - Lag matrix built for GPCP, shape: (464, 2928). Creating covariance matrix...
+2026-12-07 21:16:50,249 - INFO - Covariance matrix created for GPCP, shape: (464, 464). Computing EOFs...
+2026-12-07 21:16:50,289 - INFO - EOFs computed for GPCP, EOF shape: (2, 464), explained variance: 23.559247859030037
+2026-12-07 21:16:50,289 - INFO - EOF signs applied for GPCP: (-1, 1)
+2026-12-07 21:16:50,295 - INFO - EOF patterns saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/miso_gpcp.npy
+2026-12-07 21:16:50,305 - INFO - PC standard deviations for GPCP: [31.9550259  30.47631795]
+2026-12-07 21:16:50,305 - INFO - PC standard deviations saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_std_gpcp.npy
+2026-12-07 21:16:50,313 - INFO - Normalized PCs saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pcs_gpcp.nc, shape {'time': 2928}
+2026-12-07 21:16:50,384 - INFO - PC time series figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_timeseries_gpcp_selected.png
+2026-12-07 21:20:27,691 - INFO - Selected dataset source: GPCP
+2026-12-07 21:20:27,691 - INFO - Using input directory: /Users/admin/Documents/GitHub/active_break/data/raw/gpcp_raw
+2026-12-07 21:20:27,691 - INFO - Starting MISO1&2 creation process...
+2026-12-07 21:20:27,840 - INFO - Found 8766 GPCP daily files across 24 years (2001-2024).
+2026-12-07 21:20:27,840 - INFO - [1/24] Year 2001 already cached, skipping.
+2026-12-07 21:20:27,840 - INFO - [2/24] Year 2002 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [3/24] Year 2003 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [4/24] Year 2004 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [5/24] Year 2005 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [6/24] Year 2006 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [7/24] Year 2007 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [8/24] Year 2008 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [9/24] Year 2009 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [10/24] Year 2010 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [11/24] Year 2011 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [12/24] Year 2012 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [13/24] Year 2013 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [14/24] Year 2014 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [15/24] Year 2015 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [16/24] Year 2016 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [17/24] Year 2017 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [18/24] Year 2018 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [19/24] Year 2019 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [20/24] Year 2020 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [21/24] Year 2021 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [22/24] Year 2022 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [23/24] Year 2023 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - [24/24] Year 2024 already cached, skipping.
+2026-12-07 21:20:27,841 - INFO - All 24 years are regridded. Building the combined dataset...
+2026-12-07 21:20:27,841 - INFO - Joining 24 regridded years along 'time'...
+2026-12-07 21:20:31,303 - INFO - Combined regridded dataset shape: {'time': 8766, 'latitude': 40, 'longitude': 30}
+2026-12-07 21:20:31,303 - INFO - Subsetting dataset for climatology period: 2001-01-01 to 2024-12-31
+2026-12-07 21:20:31,481 - INFO - Smooth climatology created for GPCP, dataset shape: {'dayofyear': 365, 'latitude': 40, 'longitude': 30}. Generating daily anomalies...
+2026-12-07 21:20:31,540 - INFO - Daily anomalies created for GPCP, dataset shape: {'time': 8760, 'longitude': 30, 'latitude': 40}. Filtering...
+2026-12-07 21:20:31,558 - INFO - Filtered dataset for GPCP, dataset shape: {'time': 3288, 'latitude': 29, 'longitude': 24}. Calculating longitudinal mean...
+2026-12-07 21:20:31,564 - INFO - Longitudinal mean for GPCP, shape: (3288, 29). Building lag matrix...
+2026-12-07 21:20:31,565 - INFO - Lag matrix built for GPCP, shape: (464, 2928). Creating covariance matrix...
+2026-12-07 21:20:31,579 - INFO - Covariance matrix created for GPCP, shape: (464, 464). Computing EOFs...
+2026-12-07 21:20:31,618 - INFO - EOFs computed for GPCP, EOF shape: (2, 464), explained variance: 23.559247859030037
+2026-12-07 21:20:31,618 - INFO - EOF signs applied for GPCP: (-1, 1)
+2026-12-07 21:20:31,623 - INFO - EOF patterns saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/miso_gpcp.npy
+2026-12-07 21:20:31,634 - INFO - PC standard deviations for GPCP: [31.9550259  30.47631795]
+2026-12-07 21:20:31,635 - INFO - PC standard deviations saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_std_gpcp.npy
+2026-12-07 21:20:31,643 - INFO - Normalized PCs saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pcs_gpcp.nc, shape {'time': 2928}
+2026-12-07 21:20:31,723 - INFO - PC time series figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_timeseries_gpcp_selected.png
+2026-12-07 21:20:31,970 - INFO - EEOF figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/fig2_eeof_gpcp.png
+2026-12-07 21:21:16,573 - INFO - Selected dataset source: GPCP
+2026-12-07 21:21:16,574 - INFO - Using input directory: /Users/admin/Documents/GitHub/active_break/data/raw/gpcp_raw
+2026-12-07 21:21:16,574 - INFO - Starting MISO1&2 creation process...
+2026-12-07 21:21:16,655 - INFO - Found 8766 GPCP daily files across 24 years (2001-2024).
+2026-12-07 21:21:16,656 - INFO - [1/24] Year 2001 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [2/24] Year 2002 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [3/24] Year 2003 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [4/24] Year 2004 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [5/24] Year 2005 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [6/24] Year 2006 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [7/24] Year 2007 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [8/24] Year 2008 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [9/24] Year 2009 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [10/24] Year 2010 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [11/24] Year 2011 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [12/24] Year 2012 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [13/24] Year 2013 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [14/24] Year 2014 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [15/24] Year 2015 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [16/24] Year 2016 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [17/24] Year 2017 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [18/24] Year 2018 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [19/24] Year 2019 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [20/24] Year 2020 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [21/24] Year 2021 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [22/24] Year 2022 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [23/24] Year 2023 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - [24/24] Year 2024 already cached, skipping.
+2026-12-07 21:21:16,656 - INFO - All 24 years are regridded. Building the combined dataset...
+2026-12-07 21:21:16,656 - INFO - Joining 24 regridded years along 'time'...
+2026-12-07 21:21:20,043 - INFO - Combined regridded dataset shape: {'time': 8766, 'latitude': 40, 'longitude': 30}
+2026-12-07 21:21:20,043 - INFO - Subsetting dataset for climatology period: 2001-01-01 to 2024-12-31
+2026-12-07 21:21:20,186 - INFO - Smooth climatology created for GPCP, dataset shape: {'dayofyear': 365, 'latitude': 40, 'longitude': 30}. Generating daily anomalies...
+2026-12-07 21:21:20,244 - INFO - Daily anomalies created for GPCP, dataset shape: {'time': 8760, 'longitude': 30, 'latitude': 40}. Filtering...
+2026-12-07 21:21:20,260 - INFO - Filtered dataset for GPCP, dataset shape: {'time': 3288, 'latitude': 29, 'longitude': 24}. Calculating longitudinal mean...
+2026-12-07 21:21:20,266 - INFO - Longitudinal mean for GPCP, shape: (3288, 29). Building lag matrix...
+2026-12-07 21:21:20,267 - INFO - Lag matrix built for GPCP, shape: (464, 2928). Creating covariance matrix...
+2026-12-07 21:21:20,283 - INFO - Covariance matrix created for GPCP, shape: (464, 464). Computing EOFs...
+2026-12-07 21:21:20,319 - INFO - EOFs computed for GPCP, EOF shape: (2, 464), explained variance: 23.559247859030037
+2026-12-07 21:21:20,319 - INFO - EOF signs applied for GPCP: (-1, 1)
+2026-12-07 21:21:20,323 - INFO - EOF patterns saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/miso_gpcp.npy
+2026-12-07 21:21:20,333 - INFO - PC standard deviations for GPCP: [31.9550259  30.47631795]
+2026-12-07 21:21:20,333 - INFO - PC standard deviations saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_std_gpcp.npy
+2026-12-07 21:21:20,341 - INFO - Normalized PCs saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pcs_gpcp.nc, shape {'time': 2928}
+2026-12-07 21:21:20,411 - INFO - PC time series figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_timeseries_gpcp_selected.png
+2026-12-07 21:21:20,650 - INFO - EEOF figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/fig2_eeof_gpcp.png
+2026-12-07 21:24:48,545 - INFO - Selected dataset source: GPCP
+2026-12-07 21:24:48,546 - INFO - Using input directory: /Users/admin/Documents/GitHub/active_break/data/raw/gpcp_raw
+2026-12-07 21:24:48,546 - INFO - Starting MISO1&2 creation process...
+2026-12-07 21:24:48,694 - INFO - Found 8766 GPCP daily files across 24 years (2001-2024).
+2026-12-07 21:24:48,695 - INFO - [1/24] Year 2001 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [2/24] Year 2002 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [3/24] Year 2003 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [4/24] Year 2004 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [5/24] Year 2005 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [6/24] Year 2006 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [7/24] Year 2007 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [8/24] Year 2008 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [9/24] Year 2009 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [10/24] Year 2010 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [11/24] Year 2011 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [12/24] Year 2012 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [13/24] Year 2013 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [14/24] Year 2014 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [15/24] Year 2015 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [16/24] Year 2016 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [17/24] Year 2017 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [18/24] Year 2018 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [19/24] Year 2019 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [20/24] Year 2020 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [21/24] Year 2021 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [22/24] Year 2022 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [23/24] Year 2023 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - [24/24] Year 2024 already cached, skipping.
+2026-12-07 21:24:48,695 - INFO - All 24 years are regridded. Building the combined dataset...
+2026-12-07 21:24:48,695 - INFO - Joining 24 regridded years along 'time'...
+2026-12-07 21:24:52,185 - INFO - Combined regridded dataset shape: {'time': 8766, 'latitude': 40, 'longitude': 30}
+2026-12-07 21:24:52,185 - INFO - Subsetting dataset for climatology period: 2001-01-01 to 2024-12-31
+2026-12-07 21:24:52,333 - INFO - Smooth climatology created for GPCP, dataset shape: {'dayofyear': 365, 'latitude': 40, 'longitude': 30}. Generating daily anomalies...
+2026-12-07 21:24:52,389 - INFO - Daily anomalies created for GPCP, dataset shape: {'time': 8760, 'longitude': 30, 'latitude': 40}. Filtering...
+2026-12-07 21:24:52,409 - INFO - Filtered dataset for GPCP, dataset shape: {'time': 3288, 'latitude': 29, 'longitude': 24}. Calculating longitudinal mean...
+2026-12-07 21:24:52,416 - INFO - Longitudinal mean for GPCP, shape: (3288, 29). Building lag matrix...
+2026-12-07 21:24:52,418 - INFO - Lag matrix built for GPCP, shape: (464, 2928). Creating covariance matrix...
+2026-12-07 21:24:52,429 - INFO - Covariance matrix created for GPCP, shape: (464, 464). Computing EOFs...
+2026-12-07 21:24:52,463 - INFO - EOFs computed for GPCP, EOF shape: (2, 464), explained variance: 23.559247859030037
+2026-12-07 21:24:52,463 - INFO - EOF signs applied for GPCP: (-1, 1)
+2026-12-07 21:24:52,463 - INFO - EOF patterns saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/miso_gpcp.npy
+2026-12-07 21:24:52,480 - INFO - PC standard deviations for GPCP: [31.9550259  30.47631795]
+2026-12-07 21:24:52,480 - INFO - PC standard deviations saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_std_gpcp.npy
+2026-12-07 21:24:52,488 - INFO - Normalized PCs saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pcs_gpcp.nc, shape {'time': 2928}
+2026-12-07 21:24:52,560 - INFO - PC time series figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_timeseries_gpcp_selected.png
+2026-12-07 21:24:52,802 - INFO - EEOF figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/fig2_eeof_gpcp.png
+2026-12-07 21:42:24,562 - INFO - Selected dataset source: GPCP
+2026-12-07 21:42:24,563 - INFO - Using input directory: /Users/admin/Documents/GitHub/active_break/data/raw/gpcp_raw
+2026-12-07 21:42:24,563 - INFO - Starting MISO1&2 creation process...
+2026-12-07 21:42:24,708 - INFO - Found 8766 GPCP daily files across 24 years (2001-2024).
+2026-12-07 21:42:24,708 - INFO - [1/24] Year 2001 already cached, skipping.
+2026-12-07 21:42:24,708 - INFO - [2/24] Year 2002 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [3/24] Year 2003 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [4/24] Year 2004 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [5/24] Year 2005 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [6/24] Year 2006 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [7/24] Year 2007 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [8/24] Year 2008 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [9/24] Year 2009 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [10/24] Year 2010 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [11/24] Year 2011 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [12/24] Year 2012 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [13/24] Year 2013 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [14/24] Year 2014 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [15/24] Year 2015 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [16/24] Year 2016 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [17/24] Year 2017 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [18/24] Year 2018 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [19/24] Year 2019 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [20/24] Year 2020 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [21/24] Year 2021 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [22/24] Year 2022 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [23/24] Year 2023 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - [24/24] Year 2024 already cached, skipping.
+2026-12-07 21:42:24,709 - INFO - All 24 years are regridded. Building the combined dataset...
+2026-12-07 21:42:24,710 - INFO - Joining 24 regridded years along 'time'...
+2026-12-07 21:42:28,236 - INFO - Combined regridded dataset shape: {'time': 8766, 'latitude': 40, 'longitude': 30}
+2026-12-07 21:42:28,236 - INFO - Subsetting dataset for climatology period: 2001-01-01 to 2024-12-31
+2026-12-07 21:42:28,376 - INFO - Smooth climatology created for GPCP, dataset shape: {'dayofyear': 365, 'latitude': 40, 'longitude': 30}. Generating daily anomalies...
+2026-12-07 21:42:28,435 - INFO - Daily anomalies created for GPCP, dataset shape: {'time': 8760, 'longitude': 30, 'latitude': 40}. Filtering...
+2026-12-07 21:42:28,457 - INFO - Filtered dataset for GPCP, dataset shape: {'time': 3288, 'latitude': 29, 'longitude': 24}. Calculating longitudinal mean...
+2026-12-07 21:42:28,463 - INFO - Longitudinal mean for GPCP, shape: (3288, 29). Building lag matrix...
+2026-12-07 21:42:28,464 - INFO - Lag matrix built for GPCP, shape: (464, 2928). Creating covariance matrix...
+2026-12-07 21:42:28,487 - INFO - Covariance matrix created for GPCP, shape: (464, 464). Computing EOFs...
+2026-12-07 21:42:28,537 - INFO - EOFs computed for GPCP, EOF shape: (2, 464), explained variance: 23.559247859030037
+2026-12-07 21:42:28,537 - INFO - EOF signs applied for GPCP: (1, 1)
+2026-12-07 21:42:28,540 - INFO - EOF patterns saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/miso_gpcp.npy
+2026-12-07 21:42:28,551 - INFO - PC standard deviations for GPCP: [31.9550259  30.47631795]
+2026-12-07 21:42:28,551 - INFO - PC standard deviations saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_std_gpcp.npy
+2026-12-07 21:42:28,560 - INFO - Normalized PCs saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pcs_gpcp.nc, shape {'time': 2928}
+2026-12-07 21:42:28,631 - INFO - PC time series figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_timeseries_gpcp_selected.png
+2026-12-07 21:42:28,889 - INFO - EEOF figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/fig2_eeof_gpcp.png
+2026-12-07 21:50:23,653 - INFO - Selected dataset source: GPCP
+2026-12-07 21:50:23,654 - INFO - Using input directory: /Users/admin/Documents/GitHub/active_break/data/raw/gpcp_raw
+2026-12-07 21:50:23,654 - INFO - Starting MISO1&2 creation process...
+2026-12-07 21:50:23,799 - INFO - Found 8766 GPCP daily files across 24 years (2001-2024).
+2026-12-07 21:50:23,799 - INFO - [1/24] Year 2001 already cached, skipping.
+2026-12-07 21:50:23,799 - INFO - [2/24] Year 2002 already cached, skipping.
+2026-12-07 21:50:23,799 - INFO - [3/24] Year 2003 already cached, skipping.
+2026-12-07 21:50:23,799 - INFO - [4/24] Year 2004 already cached, skipping.
+2026-12-07 21:50:23,799 - INFO - [5/24] Year 2005 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [6/24] Year 2006 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [7/24] Year 2007 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [8/24] Year 2008 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [9/24] Year 2009 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [10/24] Year 2010 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [11/24] Year 2011 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [12/24] Year 2012 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [13/24] Year 2013 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [14/24] Year 2014 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [15/24] Year 2015 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [16/24] Year 2016 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [17/24] Year 2017 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [18/24] Year 2018 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [19/24] Year 2019 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [20/24] Year 2020 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [21/24] Year 2021 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [22/24] Year 2022 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [23/24] Year 2023 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - [24/24] Year 2024 already cached, skipping.
+2026-12-07 21:50:23,800 - INFO - All 24 years are regridded. Building the combined dataset...
+2026-12-07 21:50:23,800 - INFO - Joining 24 regridded years along 'time'...
+2026-12-07 21:50:27,231 - INFO - Combined regridded dataset shape: {'time': 8766, 'latitude': 40, 'longitude': 30}
+2026-12-07 21:50:27,231 - INFO - Subsetting dataset for climatology period: 2001-01-01 to 2024-12-31
+2026-12-07 21:50:27,379 - INFO - Smooth climatology created for GPCP, dataset shape: {'dayofyear': 365, 'latitude': 40, 'longitude': 30}. Generating daily anomalies...
+2026-12-07 21:50:27,434 - INFO - Daily anomalies created for GPCP, dataset shape: {'time': 8760, 'longitude': 30, 'latitude': 40}. Filtering...
+2026-12-07 21:50:27,449 - INFO - Filtered dataset for GPCP, dataset shape: {'time': 3288, 'latitude': 29, 'longitude': 24}. Calculating longitudinal mean...
+2026-12-07 21:50:27,455 - INFO - Longitudinal mean for GPCP, shape: (3288, 29). Building lag matrix...
+2026-12-07 21:50:27,462 - INFO - Lag matrix built for GPCP, shape: (464, 2913). Creating covariance matrix...
+2026-12-07 21:50:27,476 - INFO - Covariance matrix created for GPCP, shape: (464, 464). Computing EOFs...
+2026-12-07 21:50:27,510 - INFO - EOFs computed for GPCP, EOF shape: (2, 464), explained variance: 23.18491457629601
+2026-12-07 21:50:27,511 - INFO - EOF signs applied for GPCP: (-1, 1)
+2026-12-07 21:50:27,511 - INFO - EOF patterns saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/miso_gpcp.npy
+2026-12-07 21:50:27,514 - INFO - PC standard deviations for GPCP: [31.7744647  30.09839427]
+2026-12-07 21:50:27,514 - INFO - PC standard deviations saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_std_gpcp.npy
+2026-12-07 21:50:27,521 - INFO - Normalized PCs saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pcs_gpcp.nc, shape {'time': 2913}
+2026-12-07 21:50:27,591 - INFO - PC time series figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/pc_timeseries_gpcp_selected.png
+2026-12-07 21:50:27,837 - INFO - EEOF figure saved for GPCP at /Users/admin/Documents/GitHub/active_break/data/indices/fig2_eeof_gpcp.png
+>>>>>>> 4bb105e69384f322904688cb3276990e67871882
