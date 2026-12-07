@@ -472,7 +472,13 @@ def main():
     logging.info("Using input directory: %s", input_path)
     logging.info("Starting MISO1&2 creation process...")
 
-    files_by_year = find_files_by_year(source, input_path)
+    # If every year is already cached, skip the slow raw-file search on the network disk.
+    expected_years = range(START_YEAR, END_YEAR + 1)
+    if all((cache_dir / f"{y}.nc").exists() for y in expected_years):
+        logging.info("All %d years found in cache, skipping raw file search.", len(expected_years))
+        files_by_year = {y: [] for y in expected_years}
+    else:
+        files_by_year = find_files_by_year(source, input_path)
     total = len(files_by_year)
 
     cache_files = []
