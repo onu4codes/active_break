@@ -7,9 +7,13 @@ sys.path.insert(0, str(REPO_ROOT))
 import argparse
 import gc
 import logging
+import re
+import shutil
 import numpy as np
 import pandas as pd
 import xarray as xr
+import matplotlib
+matplotlib.use("Agg")  # headless-safe: save figures without needing a display
 import matplotlib.pyplot as plt
 
 from utils import regrid_remapcon
@@ -26,16 +30,42 @@ logging.basicConfig(
     ],
 )
 
-DEFAULT_PATHS = {
-    "GPCP": REPO_ROOT / "data" / "raw" / "gpcp_raw",
-    "IMERG": REPO_ROOT / "data" / "raw" / "imerg_raw",
+# Per-source settings.
+#   file_pattern : selects only the daily files, so derived files
+#                  (e.g. gpcp_combined.nc) sitting next to the year folders are ignored.
+#   year_regex   : extracts the year from each file name.
+#   lat_name / lon_name : coordinate names inside the raw files. Check these if a
+#                  run fails with a "not found" error.
+#   eof_signs    : sign applied to each EOF mode (mode 1, mode 2) so the
+#                  patterns match the convention for that source.
+SOURCE_CONFIG = {
+    "GPCP": {
+        "default_dir": REPO_ROOT / "data" / "raw" / "gpcp_raw",
+        "var_name": "precip",
+        "file_pattern": "gpcp_v01r03_daily_d*.nc",
+        "year_regex": r"_d(\d{4})\d{4}_",
+        "lat_name": "lat",
+        "lon_name": "lon",
+        "eof_signs": (-1, 1),    # flip the first mode only
+    },
+    "IMERG": {
+        "default_dir": REPO_ROOT / "data" / "raw" / "imerg_raw",
+        "var_name": "precipitation",
+        "file_pattern": "3B-DAY.MS.MRG.3IMERG.*.nc4",
+        "year_regex": r"3IMERG\.(\d{4})\d{4}-",
+        "lat_name": "lat",
+        "lon_name": "lon",
+        "eof_signs": (1, -1),   
+    },
 }
 
-# Variable name inside each source's files
-VAR_NAME = {
-    "GPCP": "precip",
-    "IMERG": "precipitation",
-}
+# Years the analysis uses (climatology and filter both cover 2001-2024)
+START_YEAR = 2001
+END_YEAR = 2024
+
+# Crop applied to each file as it is read: the study box plus 4 degrees on each side.
+CROP_LAT = (-16, 34)
+CROP_LON = (56, 100)
 
 GRID_FILE = REPO_ROOT / "config" / "cdo_grid_config" / "grid_1p5.txt"
 
@@ -46,7 +76,7 @@ def parse_args():
         "--from",
         dest="source",
         required=True,
-        choices=["GPCP", "IMERG"],
+        choices=list(SOURCE_CONFIG.keys()),
         type=str.upper,
         help="Dataset source: GPCP or IMERG.",
     )
@@ -54,46 +84,123 @@ def parse_args():
         "--input-dir",
         type=Path,
         default=None,
-        help="Optional custom path to raw data. Defaults to data/raw/<source>_raw.",
+        help="Path to the raw data for the chosen source. "
+             "Defaults to data/raw/gpcp_raw (GPCP) or data/raw/imerg_raw (IMERG).",
+    )
+    parser.add_argument(
+        "--rebuild",
+        action="store_true",
+        help="Ignore and delete the yearly cache, then reprocess every year.",
     )
     return parser.parse_args()
 
 
-def load_raw_data(source: str, input_path: Path) -> xr.Dataset:
-    """Loads and concatenates daily NetCDF files from nested subdirectories."""
+def find_files_by_year(source: str, input_path: Path) -> dict:
+    """Returns {year: [files]} for the analysis period, using the file names."""
     input_path = Path(input_path)
-
     if not input_path.exists():
         logging.error("Input directory does not exist: %s", input_path)
         raise FileNotFoundError(f"Input directory not found: {input_path}")
 
-    nc_files = []
-    for folder in sorted(input_path.iterdir()):
-        if folder.is_dir():
-            nc_files.extend(sorted(folder.glob("*.nc")))
+    cfg = SOURCE_CONFIG[source]
+    files = sorted(p for p in input_path.rglob(cfg["file_pattern"]) if p.is_file())
+    if not files:
+        logging.error("No files matching '%s' found under: %s", cfg["file_pattern"], input_path)
+        raise FileNotFoundError(f"No files matching '{cfg['file_pattern']}' found in {input_path}")
 
-    if not nc_files:
-        logging.error("No .nc files found inside subdirectories of: %s", input_path)
-        raise FileNotFoundError(f"No .nc files found in {input_path}")
+    by_year = {}
+    for f in files:
+        match = re.search(cfg["year_regex"], f.name)
+        if not match:
+            logging.warning("Could not read a year from file name, skipping: %s", f.name)
+            continue
+        year = int(match.group(1))
+        if START_YEAR <= year <= END_YEAR:
+            by_year.setdefault(year, []).append(f)
 
-    logging.info("Found %d %s NetCDF files across subdirectories.", len(nc_files), source)
+    logging.info("Found %d %s daily files across %d years (%d-%d).",
+                 sum(len(v) for v in by_year.values()), source, len(by_year),
+                 START_YEAR, END_YEAR)
+    return dict(sorted(by_year.items()))
 
-    datasets = []
-    try:
-        for f in nc_files:
-            datasets.append(xr.open_dataset(f))
 
-        logging.info("Concatenating %s datasets along 'time'...", source)
-        combined_ds = xr.concat(datasets, dim="time", data_vars="minimal")
-        combined_ds = combined_ds.sortby("time")
-    finally:
-        for ds in datasets:
-            ds.close()
-        del datasets
-        gc.collect()
+def load_year(source: str, files: list) -> xr.Dataset:
+    """Opens one year's daily files, crops each to the study region, and loads them into memory."""
+    cfg = SOURCE_CONFIG[source]
+    var = cfg["var_name"]
+    lat_name, lon_name = cfg["lat_name"], cfg["lon_name"]
 
-    logging.info("Successfully loaded %s dataset with shape: %s", source, dict(combined_ds.sizes))
-    return combined_ds
+    def crop(ds):
+        # Keep only the variable, cropped to the study region plus margin.
+        ds = ds[[var]].sel({lat_name: slice(*CROP_LAT), lon_name: slice(*CROP_LON)})
+        # Standardise coordinate names so the rest of the script works for both sources.
+        rename = {}
+        if lat_name != "lat":
+            rename[lat_name] = "lat"
+        if lon_name != "lon":
+            rename[lon_name] = "lon"
+        return ds.rename(rename) if rename else ds
+
+    ds = xr.open_mfdataset(
+        files,
+        combine="nested",
+        concat_dim="time",
+        preprocess=crop,
+        parallel=True,
+        data_vars="minimal",
+        coords="minimal",
+        compat="override",
+    ).sortby("time")
+
+    # Read the year into memory now, so the file reads happen here and nowhere else.
+    return ds.load()
+
+
+def build_regridded_year(source: str, year: int, files: list, cache_dir: Path, index: int, total: int) -> Path:
+    """Regrids one year and saves it to the cache. Skips years already cached."""
+    cache_file = cache_dir / f"{year}.nc"
+
+    if cache_file.exists():
+        logging.info("[%d/%d] Year %d already cached, skipping.", index, total, year)
+        return cache_file
+
+    logging.info("[%d/%d] Processing year %d (%d files): loading and cropping...",
+                 index, total, year, len(files))
+    ds = load_year(source, files)
+
+    logging.info("[%d/%d] Year %d loaded, shape %s. Regridding to 1.5-degree grid...",
+                 index, total, year, dict(ds.sizes))
+    ds = regrid_remapcon(ds, GRID_FILE)
+    ds = ds.rename({"lat": "latitude", "lon": "longitude"})
+
+    # Write under a temporary name first, so an interrupted run never leaves a
+    # half-written file that looks finished.
+    tmp_file = cache_dir / f"{year}.tmp.nc"
+    ds.to_netcdf(tmp_file)
+    tmp_file.rename(cache_file)
+
+    logging.info("[%d/%d] Finished year %d, saved to %s", index, total, year, cache_file)
+    ds.close()
+    del ds
+    gc.collect()
+    return cache_file
+
+
+def load_all_regridded(cache_files: list) -> xr.Dataset:
+    """Joins the small regridded yearly files along time, with a fixed dimension order."""
+    logging.info("Joining %d regridded years along 'time'...", len(cache_files))
+    combined = xr.open_mfdataset(
+        cache_files,
+        combine="nested",
+        concat_dim="time",
+        data_vars="minimal",
+        coords="minimal",
+        compat="override",
+    ).sortby("time")
+    # Fix the dimension order: time, latitude, longitude. Any other dimensions keep their order.
+    combined = combined.transpose("time", "latitude", "longitude", ...).load()
+    logging.info("Combined regridded dataset shape: %s", dict(combined.sizes))
+    return combined
 
 
 def create_climatology(ds, start_year=None, end_year=None):
@@ -122,7 +229,7 @@ def create_climatology(ds, start_year=None, end_year=None):
 def get_fft(ds, variable, n_harmonics):
     """Smooth the daily climatology with the first n_harmonics Fourier terms."""
     N = ds["dayofyear"].size
-    data = ds[variable].values                     # (N, lat, lon)
+    data = ds[variable].transpose("dayofyear", "latitude", "longitude").values  # (N, lat, lon)
     t = np.arange(1, N + 1)
     k = np.arange(1, n_harmonics + 1)
 
@@ -221,9 +328,11 @@ def reshape_eof_by_lag(eof, nlat, NL):
     neof = eof.shape[0]
     return eof.reshape(neof, NL, nlat)
 
+
 def compute_principle_components(eof, x_anomaly):
     pc = eof @ x_anomaly
     return pc
+
 
 def plot_fig2(eof, lat, nlat, NL, lags_to_show=None, mode_signs=(1, 1)):
     """Latitude on x-axis, amplitude on y-axis -- matches paper's Fig. 2 layout."""
@@ -256,72 +365,88 @@ def plot_fig2(eof, lat, nlat, NL, lags_to_show=None, mode_signs=(1, 1)):
     return fig, axes
 
 
-
-
 def main():
     args = parse_args()
-    var = VAR_NAME[args.source]
+    source = args.source
+    cfg = SOURCE_CONFIG[source]
+    var = cfg["var_name"]
 
-    input_path = args.input_dir.resolve() if args.input_dir else DEFAULT_PATHS[args.source]
+    input_path = (args.input_dir.resolve() if args.input_dir
+                  else cfg["default_dir"])
+    cache_dir = REPO_ROOT / "data" / "cache" / source.lower()
 
-    logging.info("Selected dataset source: %s", args.source)
+    if args.rebuild and cache_dir.exists():
+        logging.info("--rebuild given: deleting cache at %s", cache_dir)
+        shutil.rmtree(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+
+    logging.info("Selected dataset source: %s", source)
     logging.info("Using input directory: %s", input_path)
     logging.info("Starting MISO1&2 creation process...")
 
-    ds = load_raw_data(args.source, input_path)
-    logging.info("Raw data loaded for %s, dataset shape: %s. Regridding to 1.5-degree grid...",
-                 args.source, dict(ds.sizes))
+    files_by_year = find_files_by_year(source, input_path)
+    total = len(files_by_year)
 
-    ds = regrid_remapcon(ds, GRID_FILE)
-    ds = ds.rename({"lat": "latitude", "lon": "longitude"})
-    logging.info("Data regridded for %s, dataset shape: %s. Computing climatology...",
-                 args.source, dict(ds.sizes))
+    cache_files = []
+    for index, (year, files) in enumerate(files_by_year.items(), start=1):
+        cache_files.append(
+            build_regridded_year(source, year, files, cache_dir, index, total)
+        )
 
-    smooth_climatology_ds = get_fft(create_climatology(ds, 2001, 2024), var, 3)
+    logging.info("All %d years are regridded. Building the combined dataset...", total)
+    ds = load_all_regridded(cache_files)
+
+    smooth_climatology_ds = get_fft(create_climatology(ds, START_YEAR, END_YEAR), var, 3)
     logging.info("Smooth climatology created for %s, dataset shape: %s. Generating daily anomalies...",
-                 args.source, dict(smooth_climatology_ds.sizes))
+                 source, dict(smooth_climatology_ds.sizes))
 
     anomalies_ds = get_daily_anomalies(ds, smooth_climatology_ds)
     logging.info("Daily anomalies created for %s, dataset shape: %s. Filtering...",
-                 args.source, dict(anomalies_ds.sizes))
+                 source, dict(anomalies_ds.sizes))
 
     # 1.5-degree cell centers inside the study box
     anomalies_ds = filter_ds(anomalies_ds, start_date="20010101", end_date="20241231",
                              lat_range=[-12.5, 30.5], lon_range=[60.5, 95.5])
     anomalies_ds = anomalies_ds.fillna(0)
     logging.info("Filtered dataset for %s, dataset shape: %s. Calculating longitudinal mean...",
-                 args.source, dict(anomalies_ds.sizes))
+                 source, dict(anomalies_ds.sizes))
 
-    precip_longitudinal_mean = np.nanmean(anomalies_ds[var].values, axis=-1)
+    # Average over longitude (by name), leaving (time, latitude)
+    precip_longitudinal_mean = anomalies_ds[var].mean(dim="longitude").values
     logging.info("Longitudinal mean for %s, shape: %s. Building lag matrix...",
-                 args.source, precip_longitudinal_mean.shape)
+                 source, precip_longitudinal_mean.shape)
 
     lag_matrix = build_lag_matrix_seasonal(precip_longitudinal_mean, 15, season_len=137)
     logging.info("Lag matrix built for %s, shape: %s. Creating covariance matrix...",
-                 args.source, lag_matrix.shape)
+                 source, lag_matrix.shape)
 
     covariance_matrix, column_mean = compute_covariance_matrix(lag_matrix)
     logging.info("Covariance matrix created for %s, shape: %s. Computing EOFs...",
-                 args.source, covariance_matrix.shape)
+                 source, covariance_matrix.shape)
 
     eof, pvar, egn_values = compute_eof(covariance_matrix)
     logging.info("EOFs computed for %s, EOF shape: %s, explained variance: %s",
-                 args.source, eof.shape, np.sum(pvar))
+                 source, eof.shape, np.sum(pvar))
 
-    eof[0] = eof[0] * -1
+    # Apply the source-specific sign convention to each mode.
+    signs = np.array(cfg["eof_signs"], dtype=eof.dtype)[:, None]
+    eof = eof * signs
+    logging.info("EOF signs applied for %s: %s", source, cfg["eof_signs"])
+
     x_anomaly = lag_matrix - column_mean
     pc = compute_principle_components(eof, x_anomaly)
 
     out_dir = REPO_ROOT / "data" / "indices"
     out_dir.mkdir(parents=True, exist_ok=True)
-    out_file = out_dir / f"miso_{args.source.lower()}.npy"
+    out_file = out_dir / f"miso_{source.lower()}.npy"
     np.save(out_file, eof)
-    logging.info("MISO indices computed and saved for %s at %s", args.source, out_file)
+    logging.info("MISO indices computed and saved for %s at %s", source, out_file)
 
     lat = anomalies_ds["latitude"].values
     fig2, axes2 = plot_fig2(eof, lat, len(lat), 16)
-    fig2.savefig(out_dir / f"fig2_eeof_{args.source.lower()}.png", dpi=150)
-    plt.show()
+    fig_file = out_dir / f"fig2_eeof_{source.lower()}.png"
+    fig2.savefig(fig_file, dpi=150)
+    logging.info("Figure saved for %s at %s", source, fig_file)
 
     ds.close()
     smooth_climatology_ds.close()
