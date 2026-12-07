@@ -22,4 +22,4 @@ cd "$REPO_ROOT"
 echo "Host: $(hostname)"
 echo "Using python: $(which python)"
 
-python -u Scripts/create_miso_indices.py --from IMERG --input-dir "$INPUT_DIR"
+python -u Scripts/create_miso_indices.py --from IMERG --input-dir "$INPUT_DIR" --plot-years 2005 2010 2015
