@@ -468,6 +468,9 @@ def main():
         shutil.rmtree(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
 
+    out_dir = REPO_ROOT / "data" / "indices"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
     logging.info("Selected dataset source: %s", source)
     logging.info("Using input directory: %s", input_path)
     logging.info("Starting MISO1&2 creation process...")
@@ -493,6 +496,24 @@ def main():
     smooth_climatology_ds = get_fft(create_climatology(ds, START_YEAR, END_YEAR), var, 3)
     logging.info("Smooth climatology created for %s, dataset shape: %s. Generating daily anomalies...",
                  source, dict(smooth_climatology_ds.sizes))
+
+    # Save the smoothed climatology so an operational/forecast pipeline can compute
+    # anomalies against the exact same reference used here, without re-running the
+    # full observational regrid + climatology build.
+    smooth_climatology_ds.attrs.update({
+        "source": source,
+        "variable": var,
+        "n_harmonics": 3,
+        "base_period": f"{START_YEAR}-{END_YEAR}",
+        "description": "Smoothed (3-harmonic) day-of-year climatology used to compute daily "
+                       "anomalies for the MISO EOF calculation. 'dayofyear' is an 'MM-DD' "
+                       "string; Feb 29 is excluded. Grid matches config/cdo_grid_config/"
+                       "grid_1p5.txt.",
+    })
+    climatology_file = out_dir / f"climatology_{source.lower()}.nc"
+    smooth_climatology_ds.to_netcdf(climatology_file)
+    logging.info("Smoothed climatology saved for %s at %s, shape %s",
+                 source, climatology_file, dict(smooth_climatology_ds.sizes))
 
     anomalies_ds = get_daily_anomalies(ds, smooth_climatology_ds)
     logging.info("Daily anomalies created for %s, dataset shape: %s. Filtering...",
@@ -535,9 +556,6 @@ def main():
     signs = np.array(cfg["eof_signs"], dtype=eof.dtype)[:, None]
     eof = eof * signs
     logging.info("EOF signs applied for %s: %s", source, cfg["eof_signs"])
-
-    out_dir = REPO_ROOT / "data" / "indices"
-    out_dir.mkdir(parents=True, exist_ok=True)
 
     out_file = out_dir / f"miso_{source.lower()}.npy"
     np.save(out_file, eof)
