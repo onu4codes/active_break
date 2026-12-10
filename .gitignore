@@ -1,5 +1,8 @@
 *.nc
 !data/indices/pcs_gpcp.nc
+!data/indices/pcs_imerg.nc
+!data/indices/climatology_imerg.nc
+!data/indices/climatology_gpcp.nc
 data/imerg_raw/
 *.err
 *.out
