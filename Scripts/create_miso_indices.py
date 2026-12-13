@@ -561,6 +561,17 @@ def main():
     np.save(out_file, eof)
     logging.info("EOF patterns saved for %s at %s", source, out_file)
 
+    # Save column_mean too (shape (n_space*(lag+1), 1)) -- it's needed to
+    # correctly center any future lag vector (e.g. from a forecast run)
+    # before projecting it onto `eof`, exactly as done two lines below for
+    # the training data itself. Previously this was only ever held in
+    # memory here and recomputed from scratch for the training set; nothing
+    # let it be reused operationally without rereading this script's
+    # internals.
+    column_mean_file = out_dir / f"column_mean_{source.lower()}.npy"
+    np.save(column_mean_file, column_mean)
+    logging.info("Column mean saved for %s at %s", source, column_mean_file)
+
     # Principal components: project each PC date's window onto the EOFs.
     x_anomaly = lag_matrix - column_mean
     pcs = eof @ x_anomaly                                # (NEOF, n_dates)

@@ -1,0 +1,13 @@
+2026-12-11 00:15:31,920 - INFO - Loading PCs from /sessions/bold-modest-turing/mnt/active_break/data/indices/pcs_gpcp.nc
+2026-12-11 00:15:31,933 - INFO - Plotting 1 year(s): [2015]
+2026-12-11 00:15:32,201 - INFO - Saved phase diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/phase_diagrams/phase_diagram_GPCP_2015.png
+2026-12-11 00:15:51,706 - INFO - Loading PCs from data/indices/pcs_imerg.nc
+2026-12-11 00:15:51,718 - INFO - Plotting 2 year(s): [2010, 2015]
+2026-12-11 00:15:51,981 - INFO - Saved phase diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/phase_diagrams/phase_diagram_pcs_imerg_2010.png
+2026-12-11 00:15:52,217 - INFO - Saved phase diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/phase_diagrams/phase_diagram_pcs_imerg_2015.png
+2026-12-11 00:15:52,952 - INFO - Loading PCs from /sessions/bold-modest-turing/mnt/active_break/data/indices/pcs_gpcp.nc
+2026-12-11 00:15:52,960 - INFO - Plotting 1 year(s): [2015]
+2026-12-11 00:15:53,216 - INFO - Saved phase diagram to /tmp/phase_test/phase_diagram_GPCP_2015.png
+2026-12-11 00:15:53,945 - INFO - Loading PCs from /sessions/bold-modest-turing/mnt/active_break/data/indices/pcs_gpcp.nc
+2026-12-11 00:15:53,953 - INFO - Plotting 1 year(s): [1999]
+2026-12-11 00:15:53,953 - WARNING - No data found for year 1999 -- skipping
