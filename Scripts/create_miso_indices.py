@@ -42,7 +42,7 @@ SOURCE_CONFIG = {
         "var_name": "precip",
         "file_pattern": "gpcp_v01r03_daily_d*.nc",
         "year_regex": r"_d(\d{4})\d{4}_",
-        "eof_signs": (-1, 1),    # flip the first mode only
+        "eof_signs": (1, -1),    # flip the first mode only
     },
     "IMERG": {
         "default_dir": REPO_ROOT / "data" / "raw" / "imerg_raw",
@@ -61,12 +61,15 @@ LON_CANDIDATES = ("lon", "longitude")
 START_YEAR = 2001
 END_YEAR = 2024
 
-# Season: 17 May to 30 September = 137 days. The PC season is 1 June to 30 September
-# (122 days). Seasons are joined end to end and each PC uses the day t and the LAG days after it.
-SEASON_LEN = 137      # 17 May - 30 Sep
-PC_START = 15         # index of 1 June within the 17 May - 30 Sep season
-PC_LEN = SEASON_LEN - PC_START   # 122 days, 1 June - 30 Sep
+# Season: 1 June to 15 October = 137 days. The PC season is 1 June to 30 September
+# (122 days). Each PC date d uses day d and the LAG days *after* it (forward lag), so
+# the 1-15 Oct lead-out is the lookahead window for 16-30 Sep's PCs, and every one of the
+# 122 June-Sep days gets a PC computed entirely within its own year's season -- no day is
+# dropped, and no window reaches into the next year's data.
+SEASON_LEN = 137      # 1 June - 15 Oct
 LAG = 15
+PC_START = 0          # index of 1 June within the 1 June - 15 Oct season
+PC_LEN = SEASON_LEN - LAG   # 122 days, 1 June - 30 Sep
 NEOF = 2
 
 # Crop applied to each file as it is read: the study box plus 4 degrees on each side.
@@ -301,7 +304,7 @@ def filter_ds(ds, start_date, end_date, lat_range, lon_range):
     Filter by time range, then lat/lon box, then season.
     start_date, end_date : strings in YYYYMMDD format
     lat_range, lon_range : [min, max]
-    Season: 17 May through 30 September of every year.
+    Season: 1 June through 15 October of every year.
     """
     start = pd.to_datetime(start_date, format="%Y%m%d")
     end = pd.to_datetime(end_date, format="%Y%m%d")
@@ -311,39 +314,42 @@ def filter_ds(ds, start_date, end_date, lat_range, lon_range):
                 longitude=slice(lon_range[0], lon_range[1]))
 
     month_day = ds["time.month"] * 100 + ds["time.day"]
-    ds = ds.sel(time=(month_day >= 517) & (month_day <= 930))
+    ds = ds.sel(time=(month_day >= 601) & (month_day <= 1015))
     return ds
 
 
 def build_lag_matrix_forward(precip, years, lag, pc_start, pc_len, season_len):
     """
-    precip : (time, space), whole 17 May - 30 Sep seasons of season_len days, one per year.
-    Keeps 1 June - 30 Sep of each season (pc_len days), joins the seasons end to end,
-    then builds forward lags: for the PC on day t, lag block k holds precipitation on day t + k.
-    The last `lag` days of the joined series have no full window and are dropped.
+    precip : (time, space), whole 1 June - 15 Oct seasons of season_len days, one per year.
+    For each day d in 1 June - 30 Sep (pc_len days) of each season, builds a forward lag
+    window: block k holds precipitation on day d + k, so block 0 always holds day d itself,
+    and block `lag` holds day d + lag. Because season_len already includes the lag-length
+    lead-out after 30 Sep (1-15 Oct), every one of the pc_len days gets a full window
+    entirely within its own season -- no day is dropped, and no window reaches into a
+    neighboring year's data.
     Returns:
-        x     : (space * (lag + 1), n_dates)
-        dates : DatetimeIndex, one date per column (the PC date t)
+        x     : (space * (lag + 1), n_seasons * pc_len)
+        dates : DatetimeIndex, one date per column (the PC date d)
     """
     n_time, n_space = precip.shape
     n_seasons = n_time // season_len
     if n_seasons != len(years):
         raise ValueError(f"{n_seasons} seasons in the data but {len(years)} years given.")
 
-    series = np.concatenate(
-        [precip[s * season_len + pc_start:(s + 1) * season_len] for s in range(n_seasons)],
-        axis=0,
-    )                                                  # (n_seasons * pc_len, space)
-    n_dates = series.shape[0] - lag
-
+    n_dates = n_seasons * pc_len
     x = np.empty((n_space * (lag + 1), n_dates), dtype=precip.dtype)
-    for k in range(lag + 1):
-        x[k * n_space:(k + 1) * n_space, :] = series[k:k + n_dates].T
 
-    all_dates = pd.DatetimeIndex(
+    col = 0
+    for s in range(n_seasons):
+        season = precip[s * season_len:(s + 1) * season_len]      # (season_len, space)
+        for d in range(pc_start, pc_start + pc_len):                # d: index of 1 June .. 30 Sep
+            window = season[d:d + lag + 1]                          # (lag + 1, space), day d first
+            x[:, col] = window.reshape(-1)
+            col += 1
+
+    dates = pd.DatetimeIndex(
         np.concatenate([pd.date_range(f"{yr}-06-01", periods=pc_len).values for yr in years])
     )
-    dates = all_dates[:n_dates]
     return x, dates
 
 
