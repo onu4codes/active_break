@@ -364,3 +364,5 @@
 2026-12-14 15:03:52,674 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/phase_diagram_actual_gpcp.png
 2026-12-14 15:03:52,674 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/hovmoller_forecast_imerg.png
 2026-12-14 15:03:52,674 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/phase_diagram_forecast_imerg.png
+2026-12-14 15:42:53,474 - INFO - Cache file for IMERG 2015 has precip dims ('time', 'longitude', 'latitude') -- reordering to (time, latitude, longitude) to match the climatology.
+2026-12-14 15:43:47,406 - INFO - Cache file for IMERG 2015 has precip dims ('time', 'longitude', 'latitude') -- reordering to (time, latitude, longitude) to match the climatology.
