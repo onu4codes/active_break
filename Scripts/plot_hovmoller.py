@@ -115,7 +115,34 @@ def load_season_anomaly(year, source, season_start=SEASON_START, season_end=SEAS
     clim_mmdd, clim_precip, clim_lat, clim_lon = load_climatology_numpy(source)
 
     yr_ds = nc.Dataset(cache_path(source, year))
-    precip = np.array(yr_ds.variables[source_var(source)][:])
+    precip_var = yr_ds.variables[source_var(source)]
+    precip = np.array(precip_var[:])
+
+    # The per-year cache files (written by create_miso_indices.py's
+    # build_regridded_year) are saved straight from CDO's regridded output
+    # with no explicit transpose -- unlike the climatology file, which IS
+    # explicitly transposed to a fixed (dayofyear, latitude, longitude)
+    # order before being saved (see load_all_regridded/get_fft in that
+    # script). CDO/xarray don't guarantee which spatial axis comes first
+    # coming back from remapcon, so a given cache file's dims can land as
+    # (time, latitude, longitude) on one machine and (time, longitude,
+    # latitude) on another -- harmless on its own, but it silently breaks
+    # the subtraction below if it doesn't match the climatology's fixed
+    # order. Reorder using the file's own dimension names (reliably
+    # "latitude"/"longitude", since build_regridded_year renames them)
+    # rather than assuming a particular axis order.
+    dim_names = precip_var.dimensions
+    if "latitude" in dim_names and "longitude" in dim_names:
+        lat_axis = dim_names.index("latitude")
+        lon_axis = dim_names.index("longitude")
+        time_axis = [i for i in range(len(dim_names)) if i not in (lat_axis, lon_axis)][0]
+        if (time_axis, lat_axis, lon_axis) != (0, 1, 2):
+            logger.info(
+                "Cache file for %s %d has precip dims %s -- reordering to (time, latitude, "
+                "longitude) to match the climatology.", source, year, dim_names,
+            )
+            precip = np.moveaxis(precip, (time_axis, lat_axis, lon_axis), (0, 1, 2))
+
     time_var = yr_ds.variables["time"]
     calendar = getattr(time_var, "calendar", "standard")
     raw_dates = nc.num2date(time_var[:], units=time_var.units, calendar=calendar)
