@@ -16,7 +16,24 @@ import matplotlib
 matplotlib.use("Agg")  # headless-safe: save figures without needing a display
 import matplotlib.pyplot as plt
 
-from utils import regrid_remapcon
+from utils import (
+    regrid_remapcon,
+    LAT_CANDIDATES,
+    LON_CANDIDATES,
+    find_coord,
+    build_lag_matrix_forward,
+    compute_covariance_matrix,
+    compute_eof,
+    reshape_eof_by_lag,
+    project_onto_eof,
+    get_daily_anomalies,
+    GRID_FILE,
+    climatology_path as _climatology_path,
+    miso_eof_path as _miso_eof_path,
+    column_mean_path as _column_mean_path,
+    pc_std_path as _pc_std_path,
+    pcs_path as _pcs_path,
+)
 
 LOG_FILE = REPO_ROOT / "logs" / "miso_indices.log"
 LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -53,10 +70,6 @@ SOURCE_CONFIG = {
     },
 }
 
-# Names the coordinates may have in the raw files. The first one found is used.
-LAT_CANDIDATES = ("lat", "latitude")
-LON_CANDIDATES = ("lon", "longitude")
-
 # Years the analysis uses
 START_YEAR = 2001
 END_YEAR = 2024
@@ -75,8 +88,6 @@ NEOF = 2
 # Crop applied to each file as it is read: the study box plus 4 degrees on each side.
 CROP_LAT = (-16, 34)
 CROP_LON = (56, 100)
-
-GRID_FILE = REPO_ROOT / "config" / "cdo_grid_config" / "grid_1p5.txt"
 
 
 def parse_args():
@@ -109,17 +120,6 @@ def parse_args():
         help="Years to show in the PC plot, e.g. --plot-years 2005 2010 2015. Default: every year.",
     )
     return parser.parse_args()
-
-
-def find_coord(ds: xr.Dataset, candidates: tuple, label: str) -> str:
-    """Returns the first candidate name that exists as a coordinate or dimension in ds."""
-    for name in candidates:
-        if name in ds.coords or name in ds.dims:
-            return name
-    raise KeyError(
-        f"No {label} coordinate found. Looked for {list(candidates)}; "
-        f"the file has coordinates {list(ds.coords)}."
-    )
 
 
 def find_files_by_year(source: str, input_path: Path) -> dict:
@@ -292,13 +292,6 @@ def get_fft(ds, variable, n_harmonics):
     return fft_da.to_dataset()
 
 
-def get_daily_anomalies(ds, climatology):
-    """Accepts a dataset and its climatology ('MM-DD' strings) and returns daily anomalies."""
-    ds = ds.sel(time=~((ds.time.dt.month == 2) & (ds.time.dt.day == 29)))
-    dayofyear = ds.time.dt.strftime("%m-%d").rename("dayofyear")
-    return ds.groupby(dayofyear) - climatology
-
-
 def filter_ds(ds, start_date, end_date, lat_range, lon_range):
     """
     Filter by time range, then lat/lon box, then season.
@@ -316,64 +309,6 @@ def filter_ds(ds, start_date, end_date, lat_range, lon_range):
     month_day = ds["time.month"] * 100 + ds["time.day"]
     ds = ds.sel(time=(month_day >= 601) & (month_day <= 1015))
     return ds
-
-
-def build_lag_matrix_forward(precip, years, lag, pc_start, pc_len, season_len):
-    """
-    precip : (time, space), whole 1 June - 15 Oct seasons of season_len days, one per year.
-    For each day d in 1 June - 30 Sep (pc_len days) of each season, builds a forward lag
-    window: block k holds precipitation on day d + k, so block 0 always holds day d itself,
-    and block `lag` holds day d + lag. Because season_len already includes the lag-length
-    lead-out after 30 Sep (1-15 Oct), every one of the pc_len days gets a full window
-    entirely within its own season -- no day is dropped, and no window reaches into a
-    neighboring year's data.
-    Returns:
-        x     : (space * (lag + 1), n_seasons * pc_len)
-        dates : DatetimeIndex, one date per column (the PC date d)
-    """
-    n_time, n_space = precip.shape
-    n_seasons = n_time // season_len
-    if n_seasons != len(years):
-        raise ValueError(f"{n_seasons} seasons in the data but {len(years)} years given.")
-
-    n_dates = n_seasons * pc_len
-    x = np.empty((n_space * (lag + 1), n_dates), dtype=precip.dtype)
-
-    col = 0
-    for s in range(n_seasons):
-        season = precip[s * season_len:(s + 1) * season_len]      # (season_len, space)
-        for d in range(pc_start, pc_start + pc_len):                # d: index of 1 June .. 30 Sep
-            window = season[d:d + lag + 1]                          # (lag + 1, space), day d first
-            x[:, col] = window.reshape(-1)
-            col += 1
-
-    dates = pd.DatetimeIndex(
-        np.concatenate([pd.date_range(f"{yr}-06-01", periods=pc_len).values for yr in years])
-    )
-    return x, dates
-
-
-def compute_covariance_matrix(x, ddof=1):
-    x_mean = np.nanmean(x, axis=1, keepdims=True)
-    x_centered = x - x_mean
-    cov_matrix = (x_centered @ x_centered.T) / (x.shape[1] - ddof)
-    return cov_matrix, x_mean
-
-
-def compute_eof(cov, neof=2):
-    egn_values, egn_vecs = np.linalg.eigh(cov)
-    order = np.argsort(egn_values)[::-1]
-    egn_values = egn_values[order]
-    egn_vecs = egn_vecs[:, order]
-    eof = egn_vecs[:, :neof].T                     # shape (neof, n)
-    pcvar = 100 * egn_values / np.sum(egn_values)
-    return eof, pcvar[:neof], egn_values
-
-
-def reshape_eof_by_lag(eof, nlat, NL):
-    """Reshapes (neof, nlat*NL) -> (neof, NL, nlat)."""
-    neof = eof.shape[0]
-    return eof.reshape(neof, NL, nlat)
 
 
 def plot_fig2(eof, lat, nlat, NL, lags_to_show=None, mode_signs=(1, 1)):
@@ -516,7 +451,7 @@ def main():
                        "string; Feb 29 is excluded. Grid matches config/cdo_grid_config/"
                        "grid_1p5.txt.",
     })
-    climatology_file = out_dir / f"climatology_{source.lower()}.nc"
+    climatology_file = _climatology_path(source)
     smooth_climatology_ds.to_netcdf(climatology_file)
     logging.info("Smoothed climatology saved for %s at %s, shape %s",
                  source, climatology_file, dict(smooth_climatology_ds.sizes))
@@ -563,7 +498,7 @@ def main():
     eof = eof * signs
     logging.info("EOF signs applied for %s: %s", source, cfg["eof_signs"])
 
-    out_file = out_dir / f"miso_{source.lower()}.npy"
+    out_file = _miso_eof_path(source)
     np.save(out_file, eof)
     logging.info("EOF patterns saved for %s at %s", source, out_file)
 
@@ -574,7 +509,7 @@ def main():
     # memory here and recomputed from scratch for the training set; nothing
     # let it be reused operationally without rereading this script's
     # internals.
-    column_mean_file = out_dir / f"column_mean_{source.lower()}.npy"
+    column_mean_file = _column_mean_path(source)
     np.save(column_mean_file, column_mean)
     logging.info("Column mean saved for %s at %s", source, column_mean_file)
 
@@ -587,7 +522,7 @@ def main():
     pcs_norm = pcs / pc_std[:, None]
     logging.info("PC standard deviations for %s: %s", source, pc_std)
 
-    pc_std_file = out_dir / f"pc_std_{source.lower()}.npy"
+    pc_std_file = _pc_std_path(source)
     np.save(pc_std_file, pc_std)
     logging.info("PC standard deviations saved for %s at %s", source, pc_std_file)
 
@@ -607,7 +542,7 @@ def main():
     pc_ds["pc1"].attrs["long_name"] = "first principal component (normalized)"
     pc_ds["pc2"].attrs["long_name"] = "second principal component (normalized)"
 
-    pc_file = out_dir / f"pcs_{source.lower()}.nc"
+    pc_file = _pcs_path(source)
     pc_ds.to_netcdf(pc_file)
     logging.info("Normalized PCs saved for %s at %s, shape %s", source, pc_file, dict(pc_ds.sizes))
 

@@ -1,0 +1,522 @@
+"""
+Operational MISO forecast pipeline: for one model forecast run (one
+initial condition, "IC"), project the forecast onto the already-trained
+GPCP and IMERG MISO bases and produce the same two diagnostic plots
+(Hovmoller + phase diagram) already used for the historical record --
+once per basis, plus the matching "what actually happened" panels where
+the forecast's dates fall inside the historical observational record.
+That is 4 Hovmoller + 4 phase diagrams = up to 8 PNGs, saved in a folder
+named by the IC date. Nothing here is cached: every run recomputes the
+forecast anomaly and PCs from scratch from the raw forecast file plus
+the saved climatology/EOF basis, and the actual-observation panels are
+reconstructed from the raw observational cache the same way
+plot_hovmoller.py already does for a historical year.
+
+This script deliberately does none of its own Hovmoller/phase-diagram
+drawing: `plot_hovmoller.plot_hovmoller()` and
+`plot_phase_diagram.plot_phase_diagram()` already take plain arrays
+rather than a specific file format (that was the whole point of writing
+them that way), so a forecast's derived PCs/anomaly field go through the
+exact same plotting code the historical record does.
+
+Deterministic forecasts only -- ensemble handling is a separate,
+not-yet-designed extension.
+
+CLI usage:
+    python scripts/run_forecast_pipeline.py --forecast /path/to/forecast.nc --ic-date 2015-06-10
+    python scripts/run_forecast_pipeline.py --forecast /path/to/forecast.nc --ic-date 2015-06-10 --var-name tp
+
+    # --ic-date is optional. Leave it off and --forecast can point at a
+    # *folder* of several forecast files/Zarr stores -- every one directly
+    # inside it gets processed, with its own IC date read straight off its
+    # own reference-time coordinate (see load_forecast/resolve_time_axis)
+    # rather than typed in by hand:
+    python scripts/run_forecast_pipeline.py --forecast /path/to/forecast_dir/
+"""
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).parents[1].resolve()
+sys.path.insert(0, str(REPO_ROOT))
+
+import argparse
+import logging
+
+import numpy as np
+import pandas as pd
+import xarray as xr
+
+from utils import (
+    LAT_CANDIDATES,
+    LON_CANDIDATES,
+    LEAD_INDEX_CANDIDATES,
+    REFERENCE_TIME_CANDIDATES,
+    find_coord,
+    find_rain_variable,
+    resolve_time_axis,
+    read_zarr_v3_via_tensorstore,
+    validate_min_lead_time,
+    validate_domain_covers,
+    load_climatology_numpy,
+    anomaly_against_climatology,
+    crop_box_numpy,
+    lon_average,
+    build_lag_vector_forward,
+    load_eof_basis,
+    project_onto_eof,
+    load_pc_series,
+    pcs_path,
+    cache_path,
+    forecast_output_dir,
+    GRID_FILE,
+    SOURCES,
+    regrid_remapcon,
+    regrid_conservative_aligned,
+)
+
+import plot_hovmoller as hov
+import plot_phase_diagram as phase
+
+LOG_FILE = REPO_ROOT / "logs" / "forecast_pipeline.log"
+LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.FileHandler(LOG_FILE),
+        logging.StreamHandler(sys.stdout),
+    ],
+)
+logger = logging.getLogger(__name__)
+
+# Names the forecast file's time dimension/coordinate may use, under either
+# of the two conventions utils.resolve_time_axis understands: a dimension
+# here that already holds a real calendar date per lead day, or (handled via
+# LEAD_INDEX_CANDIDATES / REFERENCE_TIME_CANDIDATES below) a plain integer
+# lead-index dimension paired with a scalar reference date.
+TIME_CANDIDATES = ("time", "valid_time", "lead_time", "forecast_time")
+
+LAG = 15  # must match create_miso_indices.py's LAG -- the EOF basis is fit on exactly this.
+
+# Same narrow study-region crop used for every Hovmoller/phase-diagram
+# comparison elsewhere in this project (plot_hovmoller.py's LAT_MIN/MAX,
+# LON_MIN/MAX); reused directly rather than re-declared here so the two can
+# never quietly drift apart.
+STUDY_LAT = (hov.LAT_MIN, hov.LAT_MAX)
+STUDY_LON = (hov.LON_MIN, hov.LON_MAX)
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Project one deterministic model forecast onto the GPCP and IMERG MISO "
+                    "bases and plot the forecast + (if available) actual-observation "
+                    "Hovmoller and phase diagrams."
+    )
+    parser.add_argument("--forecast", type=Path, required=True,
+                         help="Path to one forecast file or Zarr store (one IC, daily rainfall "
+                              "already in mm/day), or -- if --ic-date is omitted -- a folder "
+                              "containing several of them to all be processed in one run.")
+    parser.add_argument("--ic-date", default=None,
+                         help="Initial condition date, YYYY-MM-DD. Used to label the output "
+                              "folder and plots; dates for individual lead days are read "
+                              "directly from the forecast file's own time coordinate. If "
+                              "omitted, --forecast is instead treated as a folder of several "
+                              "forecast files/stores, each processed with its own IC date read "
+                              "from its own reference-time coordinate.")
+    parser.add_argument("--var-name", default=None,
+                         help="Rainfall variable name, if it isn't one of the names utils.ingest "
+                              "already knows to look for.")
+    parser.add_argument("--output-dir", type=Path, default=None,
+                         help="Where to save the 8 plots. Defaults to data/forecasts/<ic-date>/. "
+                              "Only valid for a single forecast -- when --forecast resolves to "
+                              "several files, each one's output always goes to its own "
+                              "data/forecasts/<ic-date>/ so they don't overwrite each other.")
+    parser.add_argument("--grid-file", type=Path, default=GRID_FILE,
+                         help="CDO target-grid description to regrid the forecast to, if it "
+                              "isn't already on that grid.")
+    return parser.parse_args()
+
+
+def _is_zarr_store_dir(path):
+    """True if `path` is itself the root of a Zarr store -- recognized by
+    its own group-level metadata file, Zarr v3's zarr.json or Zarr v2's
+    .zgroup/.zmetadata -- rather than a plain folder that merely contains
+    one or more stores as children."""
+    return (path / "zarr.json").exists() or (path / ".zgroup").exists() or (path / ".zmetadata").exists()
+
+
+def discover_forecast_files(path):
+    """Return the list of individual forecast files/stores --forecast should
+    resolve to. A plain file, or a directory that is itself one Zarr store
+    (per _is_zarr_store_dir), is just that one path -- this is what
+    distinguishes "this directory IS one forecast" from "this directory
+    HOLDS several forecasts" below, rather than guessing from naming
+    conventions alone.
+
+    For a directory that isn't itself a store, every immediate child that
+    is either a Zarr store (by the same test, or simply named with the
+    conventional .zarr suffix) or a NetCDF file (.nc) is treated as one
+    forecast to process -- this is what lets --forecast point at a folder
+    of several forecast runs and have all of them turned into plots in one
+    invocation (see main()'s --ic-date-omitted mode).
+    """
+    path = Path(path)
+    if path.is_file():
+        return [path]
+    if not path.is_dir():
+        raise FileNotFoundError(f"--forecast path not found: {path}")
+    if _is_zarr_store_dir(path):
+        return [path]  # path itself is one Zarr store
+
+    children = sorted(
+        child for child in path.iterdir()
+        if (child.is_dir() and (_is_zarr_store_dir(child) or child.suffix == ".zarr"))
+        or child.suffix == ".nc"
+    )
+    if not children:
+        raise FileNotFoundError(
+            f"No forecast files found directly inside {path} (looked for Zarr stores or .nc files)."
+        )
+    return children
+
+
+def _open_forecast_dataset(path):
+    """Open the forecast file, coping with either NetCDF or Zarr. A Zarr
+    store is a directory (or, conventionally, named with a .zarr suffix),
+    so that's checked first and opened with engine="zarr" directly; a
+    single file is tried with xarray's default engine detection, falling
+    back to engine="zarr" if that raises (covers a Zarr store that was
+    handed to us without the usual directory/suffix cues).
+
+    If engine="zarr" itself fails, that's assumed to mean the installed
+    zarr-python can't parse this store's zarr_format at all (in practice:
+    a Zarr format 3 store under a zarr-python whose v3 support isn't
+    installed -- see read_zarr_v3_via_tensorstore's docstring for why that
+    happens), and utils.read_zarr_v3_via_tensorstore is tried as a fallback
+    rather than giving up.
+    """
+    path = Path(path)
+    looks_like_zarr = path.suffix == ".zarr" or path.is_dir()
+    if looks_like_zarr:
+        logger.info("Opening %s as a Zarr store.", path)
+        try:
+            return xr.open_dataset(path, engine="zarr")
+        except Exception as exc:
+            logger.info(
+                "zarr-python could not open %s (%s); falling back to the tensorstore-based "
+                "Zarr v3 reader.", path, exc,
+            )
+            return read_zarr_v3_via_tensorstore(path)
+    try:
+        return xr.open_dataset(path)
+    except Exception as exc:
+        logger.info("Default engine could not open %s (%s); retrying with engine='zarr'.", path, exc)
+        return xr.open_dataset(path, engine="zarr")
+
+
+def load_forecast(path, var_name=None):
+    """Open the forecast file, pick out its rainfall variable by name, and
+    return a minimal (time, lat, lon) Dataset with that variable renamed to
+    "precip" and its lat/lon coordinates renamed to "lat"/"lon" -- the same
+    shape of thing load_year() in create_miso_indices.py hands to
+    regrid_remapcon.
+
+    Handles two different time conventions (see utils.resolve_time_axis):
+    a dimension that already holds real per-lead-day dates, or an integer
+    lead-index dimension paired with a scalar reference/IC date -- the
+    latter reconstructed here into real dates before anything downstream
+    ever sees it.
+
+    Returns (forecast_dataset, reference_date); reference_date is the
+    scalar IC/reference date read off the file under the second
+    convention, or None if the file used the first (no separate scalar
+    was involved, so there's nothing independent to cross-check --ic-date
+    against).
+    """
+    ds = _open_forecast_dataset(path)
+
+    lat_name = find_coord(ds, LAT_CANDIDATES, "latitude")
+    lon_name = find_coord(ds, LON_CANDIDATES, "longitude")
+    time_dim, dates, reference_date = resolve_time_axis(
+        ds, TIME_CANDIDATES, LEAD_INDEX_CANDIDATES, REFERENCE_TIME_CANDIDATES
+    )
+
+    rain = find_rain_variable(ds, override=var_name)
+    small = rain.to_dataset(name="precip")
+
+    rename = {}
+    if lat_name != "lat":
+        rename[lat_name] = "lat"
+    if lon_name != "lon":
+        rename[lon_name] = "lon"
+    if rename:
+        small = small.rename(rename)
+
+    # Overwrite whatever coordinate currently lives on the lead/time
+    # dimension (an integer lead index, or a datetime64 that's already
+    # correct either way) with the resolved real dates, then make sure the
+    # dimension itself is named "time". When the lead dimension isn't
+    # already called "time" (the day-index + scalar-reference convention),
+    # the scalar reference coordinate itself is also called "time" (it's
+    # already captured above as `reference_date`) and has to be dropped
+    # first, or the rename below collides with it.
+    drop_names = [n for n in {time_dim, "time"} if n in small.coords]
+    if drop_names:
+        small = small.drop_vars(drop_names)
+    small = small.assign_coords({time_dim: dates})
+    if time_dim != "time":
+        small = small.rename({time_dim: "time"})
+
+    small = small.sortby("lat").sortby("lon").sortby("time")
+    # Eager-load the rainfall variable now: it's read twice downstream (once
+    # per source, GPCP then IMERG), and for a dask/Zarr-backed array that
+    # would otherwise mean reading from the store twice.
+    small["precip"] = small["precip"].load()
+    return small, reference_date
+
+
+def ensure_on_target_grid(ds, grid_lat, grid_lon, grid_file):
+    """Return ds regridded onto (grid_lat, grid_lon) via CDO's remapcon --
+    unless it's already on that exact grid, in which case regridding would
+    be a no-op and is skipped (handy for sandboxed/test runs with no CDO
+    available, and for forecasts already delivered pre-regridded).
+
+    If CDO itself isn't installed, falls back to
+    utils.regrid_conservative_aligned -- a plain numpy reimplementation of
+    conservative remapping that's exact (not an approximation) for the
+    specific case this project needs it for: a source grid whose resolution
+    is an exact integer multiple of, and exactly edge-aligned with, the
+    target grid (true of every forecast source seen so far, e.g. a native
+    0.25-degree forecast grid onto this project's 1.5-degree grid). This is
+    a workaround for CDO not being installable in this sandboxed
+    environment (see read_zarr_v3_via_tensorstore's docstring for the
+    analogous Python-version constraint on Zarr v3) -- wherever this
+    pipeline runs somewhere with CDO available, the real remapcon path above
+    is used and this fallback is never reached.
+    """
+    same_grid = (
+        ds.sizes.get("lat") == len(grid_lat)
+        and ds.sizes.get("lon") == len(grid_lon)
+        and np.allclose(ds["lat"].values, grid_lat)
+        and np.allclose(ds["lon"].values, grid_lon)
+    )
+    if same_grid:
+        logger.info("Forecast is already on the target 1.5-degree grid, skipping regrid.")
+        return ds.rename({"lat": "latitude", "lon": "longitude"})
+
+    logger.info("Regridding forecast to the target 1.5-degree grid via CDO remapcon...")
+    try:
+        regridded = regrid_remapcon(ds, grid_file)
+    except FileNotFoundError as exc:
+        logger.warning(
+            "CDO is not available in this environment (%s). Falling back to "
+            "utils.regrid_conservative_aligned -- an exact conservative-average "
+            "reimplementation for grids that nest cleanly (confirm this forecast's "
+            "source grid actually does before trusting the regridded output).",
+            exc,
+        )
+        regridded = regrid_conservative_aligned(ds, grid_file)
+    return regridded.rename({"lat": "latitude", "lon": "longitude"})
+
+
+def compute_forecast_pcs(precip_lonavg, lag):
+    """precip_lonavg : (n_time, n_space) longitude-averaged forecast anomaly.
+    Builds every valid forward lag window (lead index i needs i+lag < n_time)
+    as one lag matrix and returns (lag_matrix, n_valid); n_valid is also the
+    number of lead days that get a PC (and therefore the Hovmoller trim
+    length -- the forecast's last `lag` days never get one).
+    """
+    n_time = precip_lonavg.shape[0]
+    n_valid = n_time - lag
+    lag_matrix = np.stack(
+        [build_lag_vector_forward(precip_lonavg, i, lag) for i in range(n_valid)],
+        axis=1,
+    )
+    return lag_matrix, n_valid
+
+
+def process_source(source, forecast_ds, ic_date, out_dir):
+    """Project one source's EOF basis onto the forecast, write that
+    source's 2 forecast plots, and -- if the forecast's lead-day dates
+    overlap the historical record -- the matching 2 actual-observation
+    plots. Returns the list of files written.
+    """
+    written = []
+    try:
+        clim_mmdd, clim_precip, clim_lat, clim_lon = load_climatology_numpy(source)
+    except FileNotFoundError:
+        logger.warning("No saved climatology for %s, skipping this source entirely.", source)
+        return written
+
+    dates = pd.DatetimeIndex(forecast_ds["time"].values)
+    precip_full = forecast_ds["precip"].values   # (time, lat, lon), same grid as clim_precip
+
+    anomaly_full = anomaly_against_climatology(precip_full, dates, clim_mmdd, clim_precip)
+    anomaly_crop, lat_crop, _ = crop_box_numpy(anomaly_full, clim_lat, clim_lon, STUDY_LAT, STUDY_LON)
+    precip_lonavg = lon_average(anomaly_crop)   # (time, lat_crop)
+
+    eof, column_mean, pc_std = load_eof_basis(source)
+    lag_matrix, n_valid = compute_forecast_pcs(precip_lonavg, LAG)
+    pcs_norm = project_onto_eof(lag_matrix, eof, column_mean, pc_std)   # (2, n_valid)
+    pc_dates = dates[:n_valid]
+
+    hov_anom = precip_lonavg[:n_valid]   # trimmed to the same lead range as the PCs/phase diagram
+    r = np.sqrt(pcs_norm[0] ** 2 + pcs_norm[1] ** 2)
+
+    label_fc = f"{ic_date} IC - forecast vs {source}"
+    hov_path = out_dir / f"hovmoller_forecast_{source.lower()}.png"
+    hov.plot_hovmoller(hov_anom, lat_crop, pc_dates, pc_dates=pc_dates, pc_r=r,
+                        label=label_fc, output_path=hov_path)
+    written.append(hov_path)
+
+    phase_path = out_dir / f"phase_diagram_forecast_{source.lower()}.png"
+    phase.plot_phase_diagram(pcs_norm[0], pcs_norm[1], pc_dates,
+                              label=label_fc, output_path=phase_path)
+    written.append(phase_path)
+
+    # Actual-observation panels, only if the forecast's lead-day dates are
+    # covered by the historical record.
+    years = pc_dates.year.unique()
+    if len(years) != 1:
+        logger.warning("Forecast's PC dates span multiple years (%s) for %s -- "
+                        "skipping the actual-observation comparison.", list(years), source)
+        return written
+    year = int(years[0])
+
+    if not cache_path(source, year).exists():
+        logger.info("No cached observations for %s %d -- forecast is outside the historical "
+                    "record, skipping the actual-observation comparison for %s.",
+                    source, year, source)
+        return written
+
+    season_start = pc_dates[0].strftime("%m-%d")
+    season_end = pc_dates[-1].strftime("%m-%d")
+    actual_anom, actual_lat, actual_dates = hov.load_season_anomaly(
+        year, source, season_start=season_start, season_end=season_end
+    )
+    if len(actual_dates) == 0:
+        logger.info("No observed data in %s-%s for %s %d -- skipping actual comparison.",
+                    season_start, season_end, source, year)
+        return written
+
+    label_obs = f"{year} actual - {source}"
+    pc_dates_obs, pc_r_obs = hov.load_pc_amplitude(year, source)
+    actual_hov_path = out_dir / f"hovmoller_actual_{source.lower()}.png"
+    hov.plot_hovmoller(actual_anom, actual_lat, actual_dates, pc_dates=pc_dates_obs,
+                        pc_r=pc_r_obs, label=label_obs, output_path=actual_hov_path)
+    written.append(actual_hov_path)
+
+    pc1_obs, pc2_obs, dates_obs = load_pc_series(pcs_path(source))
+    mask = dates_obs.isin(pc_dates)
+    if mask.any():
+        actual_phase_path = out_dir / f"phase_diagram_actual_{source.lower()}.png"
+        phase.plot_phase_diagram(pc1_obs[mask], pc2_obs[mask], dates_obs[mask],
+                                  label=label_obs, output_path=actual_phase_path)
+        written.append(actual_phase_path)
+    else:
+        logger.info("No overlapping PC dates in the saved record for %s %d -- "
+                    "skipping the actual phase diagram.", source, year)
+
+    return written
+
+
+def run_one_forecast(forecast_path, args, grid_lat, grid_lon, ic_date_override=None):
+    """Run the full pipeline for one forecast file/store and return the list
+    of files written. `ic_date_override` is the user's explicit --ic-date
+    (only ever passed for a single-forecast run); when it's None, the IC
+    date is instead read straight off this file's own reference date (see
+    load_forecast's return value), falling back to its first lead day's
+    date if the file uses the "already real dates" time convention and so
+    has no separate scalar reference date to read.
+    """
+    logger.info("Loading forecast from %s", forecast_path)
+    forecast_ds, reference_date = load_forecast(forecast_path, var_name=args.var_name)
+
+    if ic_date_override is not None:
+        ic_date = pd.to_datetime(ic_date_override).strftime("%Y-%m-%d")
+        if reference_date is not None and reference_date.normalize() != pd.Timestamp(ic_date).normalize():
+            logger.warning(
+                "Forecast file's own reference date (%s) does not match --ic-date (%s). "
+                "Proceeding with --ic-date for the output folder name and plot labels, "
+                "but double check which one is actually correct.",
+                reference_date.strftime("%Y-%m-%d"), ic_date,
+            )
+    elif reference_date is not None:
+        ic_date = reference_date.strftime("%Y-%m-%d")
+    else:
+        ic_date = pd.Timestamp(forecast_ds["time"].values[0]).strftime("%Y-%m-%d")
+        logger.info(
+            "Forecast file has no separate scalar reference-date coordinate; using its first "
+            "lead day's date (%s) as the IC date.", ic_date,
+        )
+    logger.info("IC date %s for %s", ic_date, forecast_path)
+
+    out_dir = args.output_dir or forecast_output_dir(ic_date)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    n_time = forecast_ds.sizes["time"]
+    validate_min_lead_time(n_time, LAG)
+    logger.info("Forecast has %d day(s); %d lead day(s) will get a MISO PC (lead 1 to lead %d).",
+                n_time, n_time - LAG, n_time - LAG)
+
+    validate_domain_covers(forecast_ds["lat"].values, forecast_ds["lon"].values,
+                            STUDY_LAT, STUDY_LON, label="Forecast")
+
+    forecast_ds = ensure_on_target_grid(forecast_ds, grid_lat, grid_lon, args.grid_file)
+
+    written = []
+    for source in SOURCES:
+        logger.info("Processing source %s...", source)
+        written.extend(process_source(source, forecast_ds, ic_date, out_dir))
+    return written
+
+
+def main():
+    args = parse_args()
+    forecast_files = discover_forecast_files(args.forecast)
+
+    if len(forecast_files) != 1:
+        # discover_forecast_files only returns more than one entry when
+        # args.forecast was a plain directory holding several forecasts.
+        if args.ic_date is not None:
+            raise SystemExit(
+                f"--forecast resolved to {len(forecast_files)} forecast files under a shared folder, "
+                "but --ic-date was also given. Either point --forecast at one file/store directly, "
+                "or omit --ic-date so each file's own IC date is used."
+            )
+        if args.output_dir is not None:
+            raise SystemExit(
+                f"--forecast resolved to {len(forecast_files)} forecast files under a shared folder, "
+                "but --output-dir was also given. Each file needs its own output folder (named by "
+                "its own IC date), so omit --output-dir for a multi-file run."
+            )
+
+    logger.info(
+        "Found %d forecast file(s) to process: %s",
+        len(forecast_files), ", ".join(str(f) for f in forecast_files),
+    )
+
+    # Both sources share the same saved climatology grid -- load one just to
+    # regrid every forecast onto it, rather than reloading per forecast.
+    _, _, grid_lat, grid_lon = load_climatology_numpy("GPCP")
+
+    total_written = []
+    for forecast_path in forecast_files:
+        try:
+            written = run_one_forecast(
+                forecast_path, args, grid_lat, grid_lon,
+                ic_date_override=args.ic_date if len(forecast_files) == 1 else None,
+            )
+        except Exception:
+            logger.exception("Failed to process %s -- skipping it and continuing with the rest.",
+                              forecast_path)
+            continue
+        total_written.extend(written)
+
+    logger.info("Done. Wrote %d file(s) total:", len(total_written))
+    for f in total_written:
+        logger.info("  %s", f)
+
+
+if __name__ == "__main__":
+    main()

@@ -42,6 +42,20 @@ import matplotlib
 matplotlib.use("Agg")  # headless-safe: save figures without needing a display
 import matplotlib.pyplot as plt
 
+from utils import (
+    cache_dir as _cache_dir,
+    cache_path as _cache_path,
+    climatology_path as _climatology_path,
+    pcs_path as _pcs_path,
+    source_var,
+    crop_box_numpy,
+    lon_average,
+    load_climatology_numpy,
+    anomaly_against_climatology,
+    load_pc_series,
+    date_tick_positions,
+)
+
 LOG_FILE = REPO_ROOT / "logs" / "hovmoller.log"
 LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
 logging.basicConfig(
@@ -72,23 +86,23 @@ SEASON_END = "09-30"
 
 
 def cache_path(source, year):
-    return REPO_ROOT / "data" / "cache" / source.lower() / f"{year}.nc"
+    return _cache_path(source, year)
 
 
 def climatology_path(source):
-    return REPO_ROOT / "data" / "indices" / f"climatology_{source.lower()}.nc"
+    return _climatology_path(source)
 
 
 def pcs_path(source):
-    return REPO_ROOT / "data" / "indices" / f"pcs_{source.lower()}.nc"
+    return _pcs_path(source)
 
 
 def available_years(source):
     """Every year for which a cached regridded file exists for this source."""
-    cache_dir = REPO_ROOT / "data" / "cache" / source.lower()
-    if not cache_dir.exists():
+    cdir = _cache_dir(source)
+    if not cdir.exists():
         return []
-    return sorted(int(p.stem) for p in cache_dir.glob("*.nc"))
+    return sorted(int(p.stem) for p in cdir.glob("*.nc"))
 
 
 def load_season_anomaly(year, source, season_start=SEASON_START, season_end=SEASON_END):
@@ -98,15 +112,10 @@ def load_season_anomaly(year, source, season_start=SEASON_START, season_end=SEAS
 
     Returns (anomaly[time, lat], lat[lat], dates[time]).
     """
-    clim = nc.Dataset(climatology_path(source))
-    clim_mmdd = np.array(clim.variables["dayofyear"][:])
-    clim_precip = np.array(clim.variables["precip"][:])
-    clim_lat = np.array(clim.variables["latitude"][:])
-    clim_lon = np.array(clim.variables["longitude"][:])
-    clim.close()
+    clim_mmdd, clim_precip, clim_lat, clim_lon = load_climatology_numpy(source)
 
     yr_ds = nc.Dataset(cache_path(source, year))
-    precip = np.array(yr_ds.variables["precip"][:])
+    precip = np.array(yr_ds.variables[source_var(source)][:])
     time_var = yr_ds.variables["time"]
     calendar = getattr(time_var, "calendar", "standard")
     raw_dates = nc.num2date(time_var[:], units=time_var.units, calendar=calendar)
@@ -121,16 +130,12 @@ def load_season_anomaly(year, source, season_start=SEASON_START, season_end=SEAS
     precip = precip[season_mask]
     dates = dates[season_mask]
 
-    mmdd_lookup = {m: i for i, m in enumerate(clim_mmdd)}
-    clim_idx = np.array([mmdd_lookup[d] for d in dates.strftime("%m-%d")])
-    anomaly = precip - clim_precip[clim_idx]
+    anomaly = anomaly_against_climatology(precip, dates, clim_mmdd, clim_precip)
 
-    lat_mask = (clim_lat >= LAT_MIN) & (clim_lat < LAT_MAX)
-    lon_mask = (clim_lon >= LON_MIN) & (clim_lon < LON_MAX)
-
-    anomaly_crop = anomaly[:, lat_mask, :][:, :, lon_mask]
-    lat_crop = clim_lat[lat_mask]
-    lon_avg = np.nanmean(anomaly_crop, axis=2)
+    anomaly_crop, lat_crop, _ = crop_box_numpy(
+        anomaly, clim_lat, clim_lon, (LAT_MIN, LAT_MAX), (LON_MIN, LON_MAX)
+    )
+    lon_avg = lon_average(anomaly_crop)
 
     return lon_avg, lat_crop, dates
 
@@ -145,14 +150,7 @@ def load_pc_amplitude(year, source):
     path = pcs_path(source)
     if not path.exists():
         return None, None
-    ds = nc.Dataset(path)
-    pc1 = ds.variables["pc1"][:].astype(float)
-    pc2 = ds.variables["pc2"][:].astype(float)
-    time_var = ds.variables["time"]
-    calendar = getattr(time_var, "calendar", "standard")
-    raw_dates = nc.num2date(time_var[:], units=time_var.units, calendar=calendar)
-    dates = pd.DatetimeIndex(pd.to_datetime([d.isoformat() for d in raw_dates]))
-    ds.close()
+    pc1, pc2, dates = load_pc_series(path)
     mask = dates.year == year
     if not mask.any():
         return None, None
@@ -183,9 +181,10 @@ def plot_hovmoller(anom, lat, dates, pc_dates=None, pc_r=None, label="", output_
         raise ValueError("anom must have shape (len(dates), len(lat))")
 
     vmax = np.nanpercentile(np.abs(anom), 98)
-    month_starts = [i for i in range(n) if dates[i].day == 1]
-    if not month_starts:
-        month_starts = [0]
+    # Date ticks: every single day if there are few enough to stay readable
+    # (e.g. a ~1-month forecast run), otherwise every 5th day (e.g. a full
+    # JJAS season).
+    tick_idx, tick_labels = date_tick_positions(dates)
 
     r_aligned = None
     if pc_dates is not None and pc_r is not None:
@@ -209,8 +208,8 @@ def plot_hovmoller(anom, lat, dates, pc_dates=None, pc_r=None, label="", output_
     ax.contour(lat, np.arange(n), anom, levels=[-10, -5, 5, 10],
                colors="black", linewidths=0.4, alpha=0.7)
     ax.invert_yaxis()
-    ax.set_yticks(month_starts)
-    ax.set_yticklabels([dates[i].strftime("%b %d") for i in month_starts])
+    ax.set_yticks(tick_idx)
+    ax.set_yticklabels(tick_labels, fontsize=8)
     ax.set_xlabel("Latitude")
     ax.set_ylabel("Date")
     if label:

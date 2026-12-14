@@ -11,3 +11,9 @@
 2026-12-11 00:15:53,945 - INFO - Loading PCs from /sessions/bold-modest-turing/mnt/active_break/data/indices/pcs_gpcp.nc
 2026-12-11 00:15:53,953 - INFO - Plotting 1 year(s): [1999]
 2026-12-11 00:15:53,953 - WARNING - No data found for year 1999 -- skipping
+2026-12-13 21:19:19,424 - INFO - Loading PCs from /sessions/bold-modest-turing/mnt/active_break/data/indices/pcs_gpcp.nc
+2026-12-13 21:19:19,434 - INFO - Plotting 1 year(s): [2015]
+2026-12-13 21:19:19,690 - INFO - Saved phase diagram to /tmp/phase_check/phase_diagram_GPCP_2015.png
+2026-12-14 15:02:35,173 - INFO - Loading PCs from /sessions/bold-modest-turing/mnt/active_break/data/indices/pcs_gpcp.nc
+2026-12-14 15:02:35,183 - INFO - Plotting 1 year(s): [2015]
+2026-12-14 15:02:35,446 - INFO - Saved phase diagram to /tmp/verify_full_season/phase_diagram_GPCP_2015.png

@@ -34,12 +34,13 @@ sys.path.insert(0, str(REPO_ROOT))
 import argparse
 import logging
 
-import netCDF4 as nc
 import numpy as np
 import pandas as pd
 import matplotlib
 matplotlib.use("Agg")  # headless-safe: save figures without needing a display
 import matplotlib.pyplot as plt
+
+from utils import load_pc_series, date_tick_positions
 
 LOG_FILE = REPO_ROOT / "logs" / "phase_diagram.log"
 LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -141,21 +142,13 @@ def draw_curved_text(fig, ax, text, center_deg, radius, fontsize=10,
 
 def load_pcs(path):
     """Load pc1, pc2 and their dates from a MISO PC netCDF file (as produced
-    by scripts/create_miso_indices.py). Dates are decoded via the file's own
-    `time:units`/`calendar` attributes (via `nc.num2date`) rather than a
-    hardcoded epoch, so this keeps working if that convention ever changes.
+    by scripts/create_miso_indices.py). Thin wrapper around the shared
+    utils.load_pc_series so every script that reads a PCs file decodes it
+    the same way.
 
     Returns (pc1, pc2, dates) as a numpy array, numpy array, DatetimeIndex.
     """
-    ds = nc.Dataset(path)
-    pc1 = ds.variables["pc1"][:].astype(float)
-    pc2 = ds.variables["pc2"][:].astype(float)
-    time_var = ds.variables["time"]
-    calendar = getattr(time_var, "calendar", "standard")
-    raw_dates = nc.num2date(time_var[:], units=time_var.units, calendar=calendar)
-    dates = pd.DatetimeIndex(pd.to_datetime([d.isoformat() for d in raw_dates]))
-    ds.close()
-    return pc1, pc2, dates
+    return load_pc_series(path)
 
 
 def select_year(pc1, pc2, dates, year):
@@ -196,11 +189,12 @@ def plot_phase_diagram(pc1, pc2, dates, label="", output_path=None, lim=LIM):
     # redundant once P1-P8 and the region names are both on the plot.
     ax.set_xticklabels([])
 
-    sector_colors = plt.cm.Pastel1(np.linspace(0, 1, 8))
+    # Phase wedges are plain white (no per-phase color) -- just a thin gray
+    # edge between adjacent wedges so the 8 phase boundaries stay visible.
     for k in range(1, 9):
         c = phase_center_deg(k)
         ax.bar(np.radians(c), lim, width=np.radians(45), bottom=0,
-               color=sector_colors[k - 1], alpha=0.35, zorder=0)
+               color="white", edgecolor="#cccccc", linewidth=0.6, alpha=1.0, zorder=0)
 
     # "turbo" instead of "viridis" -- much higher local color contrast
     # between neighboring days, which matters since day-to-day movement
@@ -223,21 +217,15 @@ def plot_phase_diagram(pc1, pc2, dates, label="", output_path=None, lim=LIM):
     for ang, txt in REGION_BAND.items():
         draw_curved_text(fig, ax, txt, ang, region_band_r, fontsize=10)
 
-    # Horizontal colorbar below the plot, ticked by calendar month (the
-    # 1st of each month present) rather than a raw day-of-season index.
-    # If multiple years are present (e.g. plotting a multi-year stretch),
-    # each tick also carries its year to disambiguate.
-    month_starts = [i for i in range(n) if dates[i].day == 1]
-    if not month_starts:
-        month_starts = [0]
-    multi_year = dates.year.nunique() > 1
-    fmt = "%B %Y" if multi_year else "%B"
-    month_labels = [dates[i].strftime(fmt) for i in month_starts]
+    # Horizontal colorbar below the plot, ticked by date: every single day
+    # if there are few enough days to stay readable (e.g. a ~1-month
+    # forecast run), otherwise every 5th day (e.g. a full JJAS season).
+    tick_idx, tick_labels = date_tick_positions(dates)
 
     cbar = fig.colorbar(sc, ax=ax, orientation="horizontal", fraction=0.05, pad=0.08)
-    cbar.set_ticks(month_starts)
-    cbar.set_ticklabels(month_labels)
-    cbar.ax.tick_params(labelsize=9)
+    cbar.set_ticks(tick_idx)
+    cbar.set_ticklabels(tick_labels, rotation=45, ha="right")
+    cbar.ax.tick_params(labelsize=7)
 
     if label:
         fig.text(0.83, 0.06, label, ha="center", fontsize=10, fontweight="bold",
