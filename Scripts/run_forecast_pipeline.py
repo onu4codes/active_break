@@ -23,14 +23,16 @@ Deterministic forecasts only -- ensemble handling is a separate,
 not-yet-designed extension.
 
 CLI usage:
-    python scripts/run_forecast_pipeline.py --forecast /path/to/forecast.nc --ic-date 2015-06-10
-    python scripts/run_forecast_pipeline.py --forecast /path/to/forecast.nc --ic-date 2015-06-10 --var-name tp
+    # --forecast can point at a single forecast file/Zarr store (one IC) ...
+    python scripts/run_forecast_pipeline.py --forecast /path/to/forecast.zarr
+    python scripts/run_forecast_pipeline.py --forecast /path/to/forecast.nc --var-name tp
 
-    # --ic-date is optional. Leave it off and --forecast can point at a
-    # *folder* of several forecast files/Zarr stores -- every one directly
-    # inside it gets processed, with its own IC date read straight off its
-    # own reference-time coordinate (see load_forecast/resolve_time_axis)
-    # rather than typed in by hand:
+    # ... or at a *folder* of several forecast files/Zarr stores -- every one
+    # directly inside it gets processed. Either way, each forecast's IC date
+    # is always read straight off its own reference-time coordinate (see
+    # load_forecast/resolve_time_axis) rather than typed in by hand -- there
+    # is no --ic-date flag, so there's nothing to get out of sync with what
+    # the file itself actually says:
     python scripts/run_forecast_pipeline.py --forecast /path/to/forecast_dir/
 """
 import sys
@@ -127,15 +129,10 @@ def parse_args():
     )
     parser.add_argument("--forecast", type=Path, required=True,
                          help="Path to one forecast file or Zarr store (one IC, daily rainfall "
-                              "already in mm/day), or -- if --ic-date is omitted -- a folder "
-                              "containing several of them to all be processed in one run.")
-    parser.add_argument("--ic-date", default=None,
-                         help="Initial condition date, YYYY-MM-DD. Used to label the output "
-                              "folder and plots; dates for individual lead days are read "
-                              "directly from the forecast file's own time coordinate. If "
-                              "omitted, --forecast is instead treated as a folder of several "
-                              "forecast files/stores, each processed with its own IC date read "
-                              "from its own reference-time coordinate.")
+                              "already in mm/day), or a folder containing several of them to "
+                              "all be processed in one run. Either way, each forecast's IC date "
+                              "is always read from its own reference-time coordinate -- there is "
+                              "no separate flag for it.")
     parser.add_argument("--var-name", default=None,
                          help="Rainfall variable name, if it isn't one of the names utils.ingest "
                               "already knows to look for.")
@@ -171,7 +168,8 @@ def discover_forecast_files(path):
     conventional .zarr suffix) or a NetCDF file (.nc) is treated as one
     forecast to process -- this is what lets --forecast point at a folder
     of several forecast runs and have all of them turned into plots in one
-    invocation (see main()'s --ic-date-omitted mode).
+    invocation, each with its own IC date read from its own file (see
+    main()'s multi-file loop).
     """
     path = Path(path)
     if path.is_file():
@@ -243,8 +241,8 @@ def load_forecast(path, var_name=None):
     Returns (forecast_dataset, reference_date); reference_date is the
     scalar IC/reference date read off the file under the second
     convention, or None if the file used the first (no separate scalar
-    was involved, so there's nothing independent to cross-check --ic-date
-    against).
+    was involved, so run_one_forecast() falls back to the first lead
+    day's date as the IC date instead).
     """
     ds = _open_forecast_dataset(path)
 
@@ -441,28 +439,19 @@ def process_source(source, forecast_ds, ic_date, out_dir):
     return written, hovmoller_jobs
 
 
-def run_one_forecast(forecast_path, args, grid_lat, grid_lon, ic_date_override=None):
+def run_one_forecast(forecast_path, args, grid_lat, grid_lon):
     """Run the full pipeline for one forecast file/store and return the list
-    of files written. `ic_date_override` is the user's explicit --ic-date
-    (only ever passed for a single-forecast run); when it's None, the IC
-    date is instead read straight off this file's own reference date (see
-    load_forecast's return value), falling back to its first lead day's
-    date if the file uses the "already real dates" time convention and so
-    has no separate scalar reference date to read.
+    of files written. The IC date is always read straight off this file's
+    own reference date (see load_forecast's return value), falling back to
+    its first lead day's date if the file uses the "already real dates"
+    time convention and so has no separate scalar reference date to read --
+    there's no CLI override for this, so a forecast's own metadata is
+    always the single source of truth for its IC date.
     """
     logger.info("Loading forecast from %s", forecast_path)
     forecast_ds, reference_date = load_forecast(forecast_path, var_name=args.var_name)
 
-    if ic_date_override is not None:
-        ic_date = pd.to_datetime(ic_date_override).strftime("%Y-%m-%d")
-        if reference_date is not None and reference_date.normalize() != pd.Timestamp(ic_date).normalize():
-            logger.warning(
-                "Forecast file's own reference date (%s) does not match --ic-date (%s). "
-                "Proceeding with --ic-date for the output folder name and plot labels, "
-                "but double check which one is actually correct.",
-                reference_date.strftime("%Y-%m-%d"), ic_date,
-            )
-    elif reference_date is not None:
+    if reference_date is not None:
         ic_date = reference_date.strftime("%Y-%m-%d")
     else:
         ic_date = pd.Timestamp(forecast_ds["time"].values[0]).strftime("%Y-%m-%d")
@@ -526,12 +515,6 @@ def main():
     if len(forecast_files) != 1:
         # discover_forecast_files only returns more than one entry when
         # args.forecast was a plain directory holding several forecasts.
-        if args.ic_date is not None:
-            raise SystemExit(
-                f"--forecast resolved to {len(forecast_files)} forecast files under a shared folder, "
-                "but --ic-date was also given. Either point --forecast at one file/store directly, "
-                "or omit --ic-date so each file's own IC date is used."
-            )
         if args.output_dir is not None:
             raise SystemExit(
                 f"--forecast resolved to {len(forecast_files)} forecast files under a shared folder, "
@@ -551,10 +534,7 @@ def main():
     total_written = []
     for forecast_path in forecast_files:
         try:
-            written = run_one_forecast(
-                forecast_path, args, grid_lat, grid_lon,
-                ic_date_override=args.ic_date if len(forecast_files) == 1 else None,
-            )
+            written = run_one_forecast(forecast_path, args, grid_lat, grid_lon)
         except Exception:
             logger.exception("Failed to process %s -- skipping it and continuing with the rest.",
                               forecast_path)
