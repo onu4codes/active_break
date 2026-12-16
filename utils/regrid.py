@@ -33,6 +33,22 @@ def regrid_remapcon(
         src_path = Path(work_dir) / "src.nc"
         dst_path = Path(work_dir) / "dst.nc"
 
+        # Some sources (e.g. GPCP) store their data variable's `coordinates`
+        # encoding as the *original* coordinate-variable names (e.g.
+        # "time latitude longitude"), inherited straight from the raw file.
+        # If an upstream step renames those dimensions (e.g. to "lat"/"lon")
+        # without updating this encoding, it goes stale: the written NetCDF
+        # ends up with a `coordinates` attribute pointing at variable names
+        # that no longer exist in the file. CDO's cdi library trips on that
+        # dangling reference ("Variable not found - >latitude<") and, on at
+        # least one CDO build observed in practice, segfaults instead of
+        # just warning and continuing. Stripping any stale `coordinates`
+        # metadata before writing avoids handing CDO a malformed file.
+        ds = ds.copy()
+        for v in ds.variables:
+            ds[v].encoding.pop("coordinates", None)
+            ds[v].attrs.pop("coordinates", None)
+
         logger.info("Writing temporary NetCDF for CDO regridding...")
         ds.to_netcdf(src_path)
 
