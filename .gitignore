@@ -11,3 +11,4 @@ __pycache__/
 *.nc4
 *.log
 .DS_Store
+*.log

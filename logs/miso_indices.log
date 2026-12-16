@@ -2517,3 +2517,81 @@
 2026-12-13 21:17:57,501 - INFO - Normalized PCs saved for GPCP at /sessions/bold-modest-turing/mnt/active_break/data/indices/pcs_gpcp.nc, shape {'time': 2928}
 2026-12-13 21:17:57,639 - INFO - PC time series figure saved for GPCP at /sessions/bold-modest-turing/mnt/active_break/data/indices/pc_timeseries_gpcp.png
 2026-12-13 21:17:58,042 - INFO - EEOF figure saved for GPCP at /sessions/bold-modest-turing/mnt/active_break/data/indices/fig2_eeof_gpcp.png
+2026-12-16 10:35:51,219 - INFO - Selected dataset source: GPCP
+2026-12-16 10:35:51,242 - INFO - Using input directory: /net/spaces/monsoon/anustup/active_break/data/raw/gpcp_raw
+2026-12-16 10:35:51,242 - INFO - Starting MISO1&2 creation process...
+2026-12-16 10:45:10,607 - INFO - Found 8766 GPCP daily files across 24 years (2001-2024).
+2026-12-16 10:45:10,618 - INFO - [1/24] Processing year 2001 (365 files): loading and cropping...
+2026-12-16 10:46:33,836 - INFO - [1/24] Year 2001 loaded, shape {'time': 365, 'lat': 51, 'lon': 45}. Regridding to 1.5-degree grid...
+2026-12-16 10:46:33,932 - INFO - Writing temporary NetCDF for CDO regridding...
+2026-12-16 10:46:34,047 - INFO - Running CDO remapcon with grid config: grid_1p5.txt
+2026-12-16 10:46:41,020 - ERROR - CDO remapcon failed: cdi  warning (read_coordinates_vars): NetCDF: Variable not found - >latitude<
+[fe01:2069908:0:2069908] Caught signal 11 (Segmentation fault: address not mapped to object at address (nil))
+==== backtrace (tid:2069908) ====
+ 0  /net/spaces/scratch/marchakitus-scratch2/conda-envs/operational/bin/../lib/././libucs.so.0(ucs_handle_error+0x2fd) [0x72d181a9968d]
+ 1  /net/spaces/scratch/marchakitus-scratch2/conda-envs/operational/bin/../lib/././libucs.so.0(+0x2f87f) [0x72d181a9987f]
+ 2  /net/spaces/scratch/marchakitus-scratch2/conda-envs/operational/bin/../lib/././libucs.so.0(+0x2fa4a) [0x72d181a99a4a]
+ 3  /lib/x86_64-linux-gnu/libc.so.6(+0x45330) [0x72d184845330]
+ 4  cdo(+0x8ad793) [0x56e338bcd793]
+ 5  cdo(+0x8b2c86) [0x56e338bd2c86]
+ 6  cdo(+0x8a5197) [0x56e338bc5197]
+ 7  cdo(+0x8a5385) [0x56e338bc5385]
+ 8  cdo(+0x8a6131) [0x56e338bc6131]
+ 9  cdo(+0x86565c) [0x56e338b8565c]
+10  cdo(+0x7f11db) [0x56e338b111db]
+11  cdo(+0x406dac) [0x56e338726dac]
+12  cdo(+0x7da4c3) [0x56e338afa4c3]
+13  cdo(+0x7db814) [0x56e338afb814]
+14  cdo(+0xe5343) [0x56e338405343]
+15  /lib/x86_64-linux-gnu/libc.so.6(+0x2a1ca) [0x72d18482a1ca]
+16  /lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x8b) [0x72d18482a28b]
+17  cdo(+0x127a74) [0x56e338447a74]
+=================================
+2026-12-16 10:53:01,614 - INFO - Selected dataset source: IMERG
+2026-12-16 10:53:01,618 - INFO - Using input directory: /net/spaces/monsoon/anustup/active_break/data/raw/imerg_raw
+2026-12-16 10:53:01,618 - INFO - Starting MISO1&2 creation process...
+2026-12-16 10:53:04,292 - INFO - All 24 years found in cache, skipping raw file search.
+2026-12-16 10:53:04,293 - INFO - [1/24] Year 2001 already cached, skipping.
+2026-12-16 10:53:04,293 - INFO - [2/24] Year 2002 already cached, skipping.
+2026-12-16 10:53:04,293 - INFO - [3/24] Year 2003 already cached, skipping.
+2026-12-16 10:53:04,293 - INFO - [4/24] Year 2004 already cached, skipping.
+2026-12-16 10:53:04,294 - INFO - [5/24] Year 2005 already cached, skipping.
+2026-12-16 10:53:04,294 - INFO - [6/24] Year 2006 already cached, skipping.
+2026-12-16 10:53:04,294 - INFO - [7/24] Year 2007 already cached, skipping.
+2026-12-16 10:53:04,294 - INFO - [8/24] Year 2008 already cached, skipping.
+2026-12-16 10:53:04,294 - INFO - [9/24] Year 2009 already cached, skipping.
+2026-12-16 10:53:04,294 - INFO - [10/24] Year 2010 already cached, skipping.
+2026-12-16 10:53:04,295 - INFO - [11/24] Year 2011 already cached, skipping.
+2026-12-16 10:53:04,295 - INFO - [12/24] Year 2012 already cached, skipping.
+2026-12-16 10:53:04,295 - INFO - [13/24] Year 2013 already cached, skipping.
+2026-12-16 10:53:04,295 - INFO - [14/24] Year 2014 already cached, skipping.
+2026-12-16 10:53:04,295 - INFO - [15/24] Year 2015 already cached, skipping.
+2026-12-16 10:53:04,296 - INFO - [16/24] Year 2016 already cached, skipping.
+2026-12-16 10:53:04,296 - INFO - [17/24] Year 2017 already cached, skipping.
+2026-12-16 10:53:04,296 - INFO - [18/24] Year 2018 already cached, skipping.
+2026-12-16 10:53:04,296 - INFO - [19/24] Year 2019 already cached, skipping.
+2026-12-16 10:53:04,296 - INFO - [20/24] Year 2020 already cached, skipping.
+2026-12-16 10:53:04,296 - INFO - [21/24] Year 2021 already cached, skipping.
+2026-12-16 10:53:04,296 - INFO - [22/24] Year 2022 already cached, skipping.
+2026-12-16 10:53:04,297 - INFO - [23/24] Year 2023 already cached, skipping.
+2026-12-16 10:53:04,297 - INFO - [24/24] Year 2024 already cached, skipping.
+2026-12-16 10:53:04,297 - INFO - All 24 years are regridded. Building the combined dataset...
+2026-12-16 10:53:04,297 - INFO - Joining 24 regridded years along 'time'...
+2026-12-16 10:53:22,612 - INFO - Combined regridded dataset shape: {'time': 8766, 'longitude': 30, 'latitude': 40}
+2026-12-16 10:53:22,618 - INFO - Subsetting dataset for climatology period: 2001-01-01 to 2024-12-31
+2026-12-16 10:53:23,759 - INFO - Smooth climatology created for IMERG, dataset shape: {'dayofyear': 365, 'latitude': 40, 'longitude': 30}. Generating daily anomalies...
+2026-12-16 10:53:23,823 - INFO - Smoothed climatology saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/climatology_imerg.nc, shape {'dayofyear': 365, 'latitude': 40, 'longitude': 30}
+2026-12-16 10:53:24,073 - INFO - Daily anomalies created for IMERG, dataset shape: {'time': 8760, 'longitude': 30, 'latitude': 40}. Filtering...
+2026-12-16 10:53:24,122 - INFO - Filtered dataset for IMERG, dataset shape: {'time': 3288, 'latitude': 29, 'longitude': 24}. Calculating longitudinal mean...
+2026-12-16 10:53:24,152 - INFO - Longitudinal mean for IMERG, shape: (3288, 29). Building lag matrix...
+2026-12-16 10:53:24,166 - INFO - Lag matrix built for IMERG, shape: (464, 2928). Creating covariance matrix...
+2026-12-16 10:53:24,214 - INFO - Covariance matrix created for IMERG, shape: (464, 464). Computing EOFs...
+2026-12-16 10:53:25,237 - INFO - EOFs computed for IMERG, EOF shape: (2, 464), explained variance: 21.750464491668453
+2026-12-16 10:53:25,237 - INFO - EOF signs applied for IMERG: (-1, 1)
+2026-12-16 10:53:25,254 - INFO - EOF patterns saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/miso_imerg.npy
+2026-12-16 10:53:25,259 - INFO - Column mean saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/column_mean_imerg.npy
+2026-12-16 10:53:25,268 - INFO - PC standard deviations for IMERG: [40.52717448 37.88404055]
+2026-12-16 10:53:25,276 - INFO - PC standard deviations saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pc_std_imerg.npy
+2026-12-16 10:53:25,302 - INFO - Normalized PCs saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pcs_imerg.nc, shape {'time': 2928}
+2026-12-16 10:53:27,286 - INFO - PC time series figure saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/pc_timeseries_imerg.png
+2026-12-16 10:53:28,203 - INFO - EEOF figure saved for IMERG at /net/spaces/monsoon/anustup/active_break/data/indices/fig2_eeof_imerg.png
