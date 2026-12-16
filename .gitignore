@@ -7,3 +7,4 @@ data/imerg_raw/
 *.err
 *.out
 data/forecasts/*
+__pycache__/
