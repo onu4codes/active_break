@@ -1978,3 +1978,137 @@
 2026-12-14 10:43:33,169 - INFO -   /net/spaces/monsoon/anustup/active_break/data/forecasts/2011-09-29/phase_diagram_forecast_imerg.png
 2026-12-14 10:43:33,169 - INFO -   /net/spaces/monsoon/anustup/active_break/data/forecasts/2011-09-29/hovmoller_actual_imerg.png
 2026-12-14 10:43:33,169 - INFO -   /net/spaces/monsoon/anustup/active_break/data/forecasts/2011-09-29/phase_diagram_actual_imerg.png
+2026-12-16 14:46:53,367 - INFO - Plotting 2 year(s) for source GPCP: [2010, 2015]
+2026-12-16 14:47:30,167 - INFO - Plotting 2 year(s) for source GPCP: [2010, 2015]
+2026-12-16 14:47:30,177 - INFO - Shared scale across 2 year(s) for GPCP: vmax=4.278, pc_xlim=None
+2026-12-16 14:47:30,319 - INFO - Saved Hovmoller diagram to /tmp/hov_e2e_test/out/hovmoller_GPCP_2010.png
+2026-12-16 14:47:30,432 - INFO - Saved Hovmoller diagram to /tmp/hov_e2e_test/out/hovmoller_GPCP_2015.png
+2026-12-16 14:48:00,705 - INFO - Loading forecast from fake_path
+2026-12-16 14:48:00,706 - INFO - IC date 2020-06-01 for fake_path
+2026-12-16 14:48:00,707 - INFO - Forecast has 30 day(s); 15 lead day(s) will get a MISO PC (lead 1 to lead 15).
+2026-12-16 14:48:00,707 - INFO - Processing source GPCP...
+2026-12-16 14:48:00,707 - INFO - Processing source IMERG...
+2026-12-16 14:48:00,707 - INFO - Shared Hovmoller scale for IC date 2020-06-01 across 2 plot(s): vmax=46.449, pc_xlim=(0.0, 4.607026755826929)
+2026-12-16 14:48:00,820 - INFO - Saved Hovmoller diagram to /tmp/rfp_e2e_test/out/hov_gpcp.png
+2026-12-16 14:48:00,915 - INFO - Saved Hovmoller diagram to /tmp/rfp_e2e_test/out/hov_imerg.png
+2026-12-16 14:48:09,096 - INFO - Loading forecast from fake_path
+2026-12-16 14:48:09,097 - INFO - IC date 2020-06-01 for fake_path
+2026-12-16 14:48:09,098 - INFO - Forecast has 30 day(s); 15 lead day(s) will get a MISO PC (lead 1 to lead 15).
+2026-12-16 14:48:09,098 - INFO - Processing source GPCP...
+2026-12-16 14:48:09,098 - INFO - Processing source IMERG...
+2026-12-16 14:48:09,098 - WARNING - No Hovmoller plots to render for IC date 2020-06-01 (no source had a saved climatology) -- skipping the shared-scale render step.
+2026-12-16 14:52:00,340 - INFO - Plotting 24 year(s) for source gpcp: [2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]
+2026-12-16 14:52:01,249 - INFO - Shared scale across 24 year(s) for gpcp: vmax=10.770, pc_xlim=(0.0, 4.357067546232248)
+2026-12-16 14:52:01,440 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2001.png
+2026-12-16 14:52:01,596 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2002.png
+2026-12-16 14:52:01,756 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2003.png
+2026-12-16 14:52:01,932 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2004.png
+2026-12-16 14:52:02,087 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2005.png
+2026-12-16 14:52:02,242 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2006.png
+2026-12-16 14:52:02,423 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2007.png
+2026-12-16 14:52:02,724 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2008.png
+2026-12-16 14:52:03,052 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2009.png
+2026-12-16 14:52:03,336 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2010.png
+2026-12-16 14:52:03,525 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2011.png
+2026-12-16 14:52:03,681 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2012.png
+2026-12-16 14:52:03,869 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2013.png
+2026-12-16 14:52:04,051 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2014.png
+2026-12-16 14:52:04,207 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2015.png
+2026-12-16 14:52:04,367 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2016.png
+2026-12-16 14:52:04,529 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2017.png
+2026-12-16 14:52:04,702 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2018.png
+2026-12-16 14:52:04,856 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2019.png
+2026-12-16 14:52:05,015 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2020.png
+2026-12-16 14:52:05,188 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2021.png
+2026-12-16 14:52:05,343 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2022.png
+2026-12-16 14:52:05,496 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2023.png
+2026-12-16 14:52:05,648 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/indices/hovmoller/hovmoller_gpcp_2024.png
+2026-12-16 14:52:32,989 - INFO - Found 1 forecast file(s) to process: /sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr
+2026-12-16 14:52:33,001 - INFO - Loading forecast from /sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr
+2026-12-16 14:52:33,001 - INFO - Opening /sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr as a Zarr store.
+2026-12-16 14:52:33,022 - INFO - zarr-python could not open /sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr (No such file or directory: '/sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr'); falling back to the tensorstore-based Zarr v3 reader.
+2026-12-16 14:52:34,398 - INFO - IC date 2010-08-02 for /sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr
+2026-12-16 14:52:34,398 - INFO - Forecast has 46 day(s); 31 lead day(s) will get a MISO PC (lead 1 to lead 31).
+2026-12-16 14:52:34,399 - INFO - Regridding forecast to the target 1.5-degree grid via CDO remapcon...
+2026-12-16 14:52:34,399 - WARNING - CDO is not available in this environment (CDO executable not found: 'cdo'. Ensure CDO is loaded in your environment.). Falling back to utils.regrid_conservative_aligned -- an exact conservative-average reimplementation for grids that nest cleanly (confirm this forecast's source grid actually does before trusting the regridded output).
+2026-12-16 14:52:34,414 - INFO - Regridded forecast from 261 x 489 (0.25-degree-style) source grid down to 40 x 30 target grid via exact-nested conservative averaging (CDO not available in this environment).
+2026-12-16 14:52:34,417 - INFO - Processing source GPCP...
+2026-12-16 14:52:34,704 - INFO - Saved phase diagram to /tmp/real_forecast_test/phase_diagram_forecast_gpcp.png
+2026-12-16 14:52:35,018 - INFO - Saved phase diagram to /tmp/real_forecast_test/phase_diagram_actual_gpcp.png
+2026-12-16 14:52:35,018 - INFO - Processing source IMERG...
+2026-12-16 14:52:35,282 - INFO - Saved phase diagram to /tmp/real_forecast_test/phase_diagram_forecast_imerg.png
+2026-12-16 14:52:35,282 - INFO - No cached observations for IMERG 2010 -- forecast is outside the historical record, skipping the actual-observation comparison for IMERG.
+2026-12-16 14:52:35,283 - INFO - Shared Hovmoller scale for IC date 2010-08-02 across 3 plot(s): vmax=10.162, pc_xlim=(0.0, 2.854338860074925)
+2026-12-16 14:52:35,410 - INFO - Saved Hovmoller diagram to /tmp/real_forecast_test/hovmoller_forecast_gpcp.png
+2026-12-16 14:52:35,531 - INFO - Saved Hovmoller diagram to /tmp/real_forecast_test/hovmoller_actual_gpcp.png
+2026-12-16 14:52:35,651 - INFO - Saved Hovmoller diagram to /tmp/real_forecast_test/hovmoller_forecast_imerg.png
+2026-12-16 14:52:35,652 - INFO - Done. Wrote 6 file(s) total:
+2026-12-16 14:52:35,652 - INFO -   /tmp/real_forecast_test/phase_diagram_forecast_gpcp.png
+2026-12-16 14:52:35,652 - INFO -   /tmp/real_forecast_test/phase_diagram_actual_gpcp.png
+2026-12-16 14:52:35,653 - INFO -   /tmp/real_forecast_test/phase_diagram_forecast_imerg.png
+2026-12-16 14:52:35,653 - INFO -   /tmp/real_forecast_test/hovmoller_forecast_gpcp.png
+2026-12-16 14:52:35,653 - INFO -   /tmp/real_forecast_test/hovmoller_actual_gpcp.png
+2026-12-16 14:52:35,653 - INFO -   /tmp/real_forecast_test/hovmoller_forecast_imerg.png
+2026-12-16 14:52:44,323 - INFO - Opening /sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr as a Zarr store.
+2026-12-16 14:52:44,347 - INFO - zarr-python could not open /sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr (No such file or directory: '/sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr'); falling back to the tensorstore-based Zarr v3 reader.
+2026-12-16 14:52:44,913 - INFO - Regridding forecast to the target 1.5-degree grid via CDO remapcon...
+2026-12-16 14:52:44,913 - WARNING - CDO is not available in this environment (CDO executable not found: 'cdo'. Ensure CDO is loaded in your environment.). Falling back to utils.regrid_conservative_aligned -- an exact conservative-average reimplementation for grids that nest cleanly (confirm this forecast's source grid actually does before trusting the regridded output).
+2026-12-16 14:52:44,928 - INFO - Regridded forecast from 261 x 489 (0.25-degree-style) source grid down to 40 x 30 target grid via exact-nested conservative averaging (CDO not available in this environment).
+2026-12-16 14:52:45,198 - INFO - Saved phase diagram to /tmp/real_forecast_test2/phase_diagram_forecast_gpcp.png
+2026-12-16 14:52:45,476 - INFO - Saved phase diagram to /tmp/real_forecast_test2/phase_diagram_actual_gpcp.png
+2026-12-16 14:52:45,729 - INFO - Saved phase diagram to /tmp/real_forecast_test2/phase_diagram_forecast_imerg.png
+2026-12-16 14:52:45,730 - INFO - No cached observations for IMERG 2010 -- forecast is outside the historical record, skipping the actual-observation comparison for IMERG.
+2026-12-16 14:55:59,388 - INFO - Opening /sessions/bold-modest-turing/mnt/forecast/tp_daily.zarr as a Zarr store.
+2026-12-16 14:55:59,414 - INFO - zarr-python could not open /sessions/bold-modest-turing/mnt/forecast/tp_daily.zarr (No such file or directory: '/sessions/bold-modest-turing/mnt/forecast/tp_daily.zarr'); falling back to the tensorstore-based Zarr v3 reader.
+2026-12-16 14:56:00,201 - INFO - Opening /sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr as a Zarr store.
+2026-12-16 14:56:00,202 - INFO - zarr-python could not open /sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr (No such file or directory: '/sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr'); falling back to the tensorstore-based Zarr v3 reader.
+2026-12-16 14:56:04,095 - INFO - Found 2 forecast file(s) to process: /sessions/bold-modest-turing/mnt/forecast/tp_daily.zarr, /sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr
+2026-12-16 14:56:04,103 - INFO - Loading forecast from /sessions/bold-modest-turing/mnt/forecast/tp_daily.zarr
+2026-12-16 14:56:04,104 - INFO - Opening /sessions/bold-modest-turing/mnt/forecast/tp_daily.zarr as a Zarr store.
+2026-12-16 14:56:04,122 - INFO - zarr-python could not open /sessions/bold-modest-turing/mnt/forecast/tp_daily.zarr (No such file or directory: '/sessions/bold-modest-turing/mnt/forecast/tp_daily.zarr'); falling back to the tensorstore-based Zarr v3 reader.
+2026-12-16 14:56:04,616 - INFO - IC date 2010-06-03 for /sessions/bold-modest-turing/mnt/forecast/tp_daily.zarr
+2026-12-16 14:56:04,617 - INFO - Forecast has 46 day(s); 31 lead day(s) will get a MISO PC (lead 1 to lead 31).
+2026-12-16 14:56:04,617 - INFO - Regridding forecast to the target 1.5-degree grid via CDO remapcon...
+2026-12-16 14:56:04,617 - WARNING - CDO is not available in this environment (CDO executable not found: 'cdo'. Ensure CDO is loaded in your environment.). Falling back to utils.regrid_conservative_aligned -- an exact conservative-average reimplementation for grids that nest cleanly (confirm this forecast's source grid actually does before trusting the regridded output).
+2026-12-16 14:56:04,633 - INFO - Regridded forecast from 261 x 489 (0.25-degree-style) source grid down to 40 x 30 target grid via exact-nested conservative averaging (CDO not available in this environment).
+2026-12-16 14:56:04,635 - INFO - Processing source GPCP...
+2026-12-16 14:56:04,907 - INFO - Saved phase diagram to /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-06-03/phase_diagram_forecast_gpcp.png
+2026-12-16 14:56:05,195 - INFO - Saved phase diagram to /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-06-03/phase_diagram_actual_gpcp.png
+2026-12-16 14:56:05,196 - INFO - Processing source IMERG...
+2026-12-16 14:56:05,451 - INFO - Saved phase diagram to /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-06-03/phase_diagram_forecast_imerg.png
+2026-12-16 14:56:05,452 - INFO - No cached observations for IMERG 2010 -- forecast is outside the historical record, skipping the actual-observation comparison for IMERG.
+2026-12-16 14:56:05,452 - INFO - Shared Hovmoller scale for IC date 2010-06-03 across 3 plot(s): vmax=11.921, pc_xlim=(0.0, 2.854338860074925)
+2026-12-16 14:56:05,582 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-06-03/hovmoller_forecast_gpcp.png
+2026-12-16 14:56:05,717 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-06-03/hovmoller_actual_gpcp.png
+2026-12-16 14:56:05,843 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-06-03/hovmoller_forecast_imerg.png
+2026-12-16 14:56:05,843 - INFO - Loading forecast from /sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr
+2026-12-16 14:56:05,843 - INFO - Opening /sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr as a Zarr store.
+2026-12-16 14:56:05,844 - INFO - zarr-python could not open /sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr (No such file or directory: '/sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr'); falling back to the tensorstore-based Zarr v3 reader.
+2026-12-16 14:56:06,294 - INFO - IC date 2010-08-02 for /sessions/bold-modest-turing/mnt/forecast/tp_daily_20100802.zarr
+2026-12-16 14:56:06,294 - INFO - Forecast has 46 day(s); 31 lead day(s) will get a MISO PC (lead 1 to lead 31).
+2026-12-16 14:56:06,295 - INFO - Regridding forecast to the target 1.5-degree grid via CDO remapcon...
+2026-12-16 14:56:06,295 - WARNING - CDO is not available in this environment (CDO executable not found: 'cdo'. Ensure CDO is loaded in your environment.). Falling back to utils.regrid_conservative_aligned -- an exact conservative-average reimplementation for grids that nest cleanly (confirm this forecast's source grid actually does before trusting the regridded output).
+2026-12-16 14:56:06,311 - INFO - Regridded forecast from 261 x 489 (0.25-degree-style) source grid down to 40 x 30 target grid via exact-nested conservative averaging (CDO not available in this environment).
+2026-12-16 14:56:06,313 - INFO - Processing source GPCP...
+2026-12-16 14:56:06,622 - INFO - Saved phase diagram to /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-08-02/phase_diagram_forecast_gpcp.png
+2026-12-16 14:56:06,929 - INFO - Saved phase diagram to /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-08-02/phase_diagram_actual_gpcp.png
+2026-12-16 14:56:06,929 - INFO - Processing source IMERG...
+2026-12-16 14:56:07,229 - INFO - Saved phase diagram to /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-08-02/phase_diagram_forecast_imerg.png
+2026-12-16 14:56:07,230 - INFO - No cached observations for IMERG 2010 -- forecast is outside the historical record, skipping the actual-observation comparison for IMERG.
+2026-12-16 14:56:07,230 - INFO - Shared Hovmoller scale for IC date 2010-08-02 across 3 plot(s): vmax=10.162, pc_xlim=(0.0, 2.854338860074925)
+2026-12-16 14:56:07,363 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-08-02/hovmoller_forecast_gpcp.png
+2026-12-16 14:56:07,527 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-08-02/hovmoller_actual_gpcp.png
+2026-12-16 14:56:07,662 - INFO - Saved Hovmoller diagram to /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-08-02/hovmoller_forecast_imerg.png
+2026-12-16 14:56:07,662 - INFO - Done. Wrote 12 file(s) total:
+2026-12-16 14:56:07,663 - INFO -   /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-06-03/phase_diagram_forecast_gpcp.png
+2026-12-16 14:56:07,663 - INFO -   /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-06-03/phase_diagram_actual_gpcp.png
+2026-12-16 14:56:07,663 - INFO -   /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-06-03/phase_diagram_forecast_imerg.png
+2026-12-16 14:56:07,663 - INFO -   /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-06-03/hovmoller_forecast_gpcp.png
+2026-12-16 14:56:07,663 - INFO -   /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-06-03/hovmoller_actual_gpcp.png
+2026-12-16 14:56:07,664 - INFO -   /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-06-03/hovmoller_forecast_imerg.png
+2026-12-16 14:56:07,664 - INFO -   /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-08-02/phase_diagram_forecast_gpcp.png
+2026-12-16 14:56:07,664 - INFO -   /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-08-02/phase_diagram_actual_gpcp.png
+2026-12-16 14:56:07,664 - INFO -   /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-08-02/phase_diagram_forecast_imerg.png
+2026-12-16 14:56:07,664 - INFO -   /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-08-02/hovmoller_forecast_gpcp.png
+2026-12-16 14:56:07,664 - INFO -   /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-08-02/hovmoller_actual_gpcp.png
+2026-12-16 14:56:07,665 - INFO -   /sessions/bold-modest-turing/mnt/active_break/data/forecasts/2010-08-02/hovmoller_forecast_imerg.png

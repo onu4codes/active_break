@@ -54,6 +54,7 @@ from utils import (
     anomaly_against_climatology,
     load_pc_series,
     date_tick_positions,
+    common_hovmoller_scale,
 )
 
 LOG_FILE = REPO_ROOT / "logs" / "hovmoller.log"
@@ -185,7 +186,8 @@ def load_pc_amplitude(year, source):
     return dates[mask], r
 
 
-def plot_hovmoller(anom, lat, dates, pc_dates=None, pc_r=None, label="", output_path=None):
+def plot_hovmoller(anom, lat, dates, pc_dates=None, pc_r=None, label="", output_path=None,
+                    vmax=None, pc_xlim=None):
     """Render one Hovmoller diagram (filled contours + contour lines, time
     down the y-axis, latitude across the x-axis) and return either the
     saved PNG path (if output_path is given) or the Figure itself.
@@ -197,6 +199,14 @@ def plot_hovmoller(anom, lat, dates, pc_dates=None, pc_r=None, label="", output_
                       load_pc_amplitude) to draw as a side panel; pass
                       None to omit the panel entirely
     label : short string used in the title, e.g. "2015 JJAS - GPCP"
+    vmax  : colorbar half-range override, e.g. from common_hovmoller_scale(),
+            so a whole batch of plots can share one colorbar scale instead
+            of each auto-scaling to its own 98th percentile. Defaults to
+            this plot's own 98th-percentile |anom| when not given.
+    pc_xlim : (xmin, xmax) override for the PC-amplitude side panel's
+               x-axis, e.g. from common_hovmoller_scale(), so a whole batch
+               shares one amplitude scale. Defaults to matplotlib's own
+               auto-scaling when not given (or when there's no side panel).
     """
     anom = np.asarray(anom, dtype=float)
     lat = np.asarray(lat, dtype=float)
@@ -207,7 +217,8 @@ def plot_hovmoller(anom, lat, dates, pc_dates=None, pc_r=None, label="", output_
     if anom.shape != (n, len(lat)):
         raise ValueError("anom must have shape (len(dates), len(lat))")
 
-    vmax = np.nanpercentile(np.abs(anom), 98)
+    if vmax is None:
+        vmax = np.nanpercentile(np.abs(anom), 98)
     # Date ticks: every single day if there are few enough to stay readable
     # (e.g. a ~1-month forecast run), otherwise every 5th day (e.g. a full
     # JJAS season).
@@ -230,8 +241,17 @@ def plot_hovmoller(anom, lat, dates, pc_dates=None, pc_r=None, label="", output_
         fig, ax = plt.subplots(figsize=(7, 9.5))
         ax_pc = None
 
-    cf = ax.contourf(lat, np.arange(n), anom, levels=21, cmap="BrBG",
-                      vmin=-vmax, vmax=vmax, extend="both")
+    # Explicit level boundaries, not an integer level *count* + vmin/vmax:
+    # when `levels` is an int, matplotlib's contourf auto-locates boundaries
+    # from this plot's own data range and vmin/vmax end up with no effect
+    # on where those boundaries actually land -- so an integer count would
+    # silently defeat the entire point of a shared vmax (every plot would
+    # still auto-scale its own colors/colorbar regardless of what vmax we
+    # computed). Spelling out the boundaries directly is what actually
+    # makes vmax -- shared or this plot's own 98th percentile -- take
+    # effect.
+    cf = ax.contourf(lat, np.arange(n), anom, levels=np.linspace(-vmax, vmax, 21),
+                      cmap="BrBG", extend="both")
     ax.contour(lat, np.arange(n), anom, levels=[-10, -5, 5, 10],
                colors="black", linewidths=0.4, alpha=0.7)
     ax.invert_yaxis()
@@ -247,6 +267,8 @@ def plot_hovmoller(anom, lat, dates, pc_dates=None, pc_r=None, label="", output_
         ax_pc.set_xlabel("PC amp.", fontsize=8)
         ax_pc.tick_params(labelleft=False, labelsize=8)
         ax_pc.invert_yaxis()
+        if pc_xlim is not None:
+            ax_pc.set_xlim(*pc_xlim)
         for spine in ["top", "right"]:
             ax_pc.spines[spine].set_visible(False)
         cbar = fig.colorbar(cf, ax=[ax, ax_pc], fraction=0.045, pad=0.02)
@@ -302,6 +324,12 @@ def main():
         return
     logger.info("Plotting %d year(s) for source %s: %s", len(years), source, years)
 
+    # First pass: load every year's data up front (rather than plotting as
+    # we go) so common_hovmoller_scale() can see the whole batch and hand
+    # back one shared vmax/pc_xlim -- making every year's colorbar and PC
+    # amplitude axis directly comparable instead of each auto-scaling to
+    # its own data.
+    jobs = []
     for year in years:
         cpath = cache_path(source, year)
         if not cpath.exists():
@@ -314,12 +342,27 @@ def main():
             continue
 
         pc_dates, pc_r = load_pc_amplitude(year, source)
+        jobs.append((year, anom, lat, dates, pc_dates, pc_r))
 
+    if not jobs:
+        logger.warning("No plottable years for source %s -- nothing to plot", source)
+        return
+
+    vmax, pc_xlim = common_hovmoller_scale(
+        (job[1] for job in jobs),
+        pc_rs=(job[5] for job in jobs),
+    )
+    logger.info("Shared scale across %d year(s) for %s: vmax=%.3f, pc_xlim=%s",
+                len(jobs), source, vmax, pc_xlim)
+
+    # Second pass: render every year with that shared scale.
+    for year, anom, lat, dates, pc_dates, pc_r in jobs:
         out_path = args.output_dir / f"hovmoller_{source}_{year}.png"
         plot_hovmoller(
             anom, lat, dates, pc_dates=pc_dates, pc_r=pc_r,
             label=f"{year} JJAS - {source.upper()}",
             output_path=out_path,
+            vmax=vmax, pc_xlim=pc_xlim,
         )
 
 

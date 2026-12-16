@@ -3,11 +3,8 @@ from .paths import (
     REPO_ROOT,
     DATA_DIR,
     INDICES_DIR,
-    CACHE_DIR,
-    FORECAST_DIR,
     GRID_FILE,
     SOURCES,
-    SOURCE_VAR,
     source_var,
     cache_dir,
     cache_path,
@@ -30,7 +27,7 @@ from .eof import (
     project_onto_eof,
 )
 from .pc_io import load_pc_series
-from .plotting import date_tick_positions
+from .plotting import date_tick_positions, common_hovmoller_scale
 from .ingest import (
     RAIN_CANDIDATES,
     RAIN_CANDIDATE_SUMS,

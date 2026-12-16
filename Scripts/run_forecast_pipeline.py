@@ -41,6 +41,7 @@ sys.path.insert(0, str(REPO_ROOT))
 
 import argparse
 import logging
+from collections import namedtuple
 
 import numpy as np
 import pandas as pd
@@ -72,6 +73,7 @@ from utils import (
     SOURCES,
     regrid_remapcon,
     regrid_conservative_aligned,
+    common_hovmoller_scale,
 )
 
 import plot_hovmoller as hov
@@ -104,6 +106,17 @@ LAG = 15  # must match create_miso_indices.py's LAG -- the EOF basis is fit on e
 # never quietly drift apart.
 STUDY_LAT = (hov.LAT_MIN, hov.LAT_MAX)
 STUDY_LON = (hov.LON_MIN, hov.LON_MAX)
+
+# A deferred Hovmoller-plotting call: process_source() builds these instead
+# of rendering immediately, so run_one_forecast() can first see every
+# Hovmoller plot for this IC date (forecast + actual, both sources) and
+# hand them all through common_hovmoller_scale() for one shared vmax/pc_xlim
+# before any of them actually get drawn -- the same reasoning as
+# plot_hovmoller.py's own two-pass main(). Phase diagrams aren't deferred:
+# the user only asked for a shared scale on the Hovmoller colorbar/PC panel.
+HovmollerJob = namedtuple(
+    "HovmollerJob", ["anom", "lat", "dates", "pc_dates", "pc_r", "label", "output_path"]
+)
 
 
 def parse_args():
@@ -337,16 +350,22 @@ def compute_forecast_pcs(precip_lonavg, lag):
 
 def process_source(source, forecast_ds, ic_date, out_dir):
     """Project one source's EOF basis onto the forecast, write that
-    source's 2 forecast plots, and -- if the forecast's lead-day dates
-    overlap the historical record -- the matching 2 actual-observation
-    plots. Returns the list of files written.
+    source's forecast phase diagram (and, if the forecast's lead-day dates
+    overlap the historical record, the matching actual-observation phase
+    diagram) immediately, and return (written, hovmoller_jobs): `written`
+    is the list of files written so far, and `hovmoller_jobs` is a list of
+    HovmollerJob entries describing this source's 1-2 Hovmoller plots --
+    not rendered yet, so the caller can share one colorbar/PC-amplitude
+    scale across every source's plots for this IC date before any of them
+    are actually drawn.
     """
     written = []
+    hovmoller_jobs = []
     try:
         clim_mmdd, clim_precip, clim_lat, clim_lon = load_climatology_numpy(source)
     except FileNotFoundError:
         logger.warning("No saved climatology for %s, skipping this source entirely.", source)
-        return written
+        return written, hovmoller_jobs
 
     dates = pd.DatetimeIndex(forecast_ds["time"].values)
     precip_full = forecast_ds["precip"].values   # (time, lat, lon), same grid as clim_precip
@@ -365,9 +384,10 @@ def process_source(source, forecast_ds, ic_date, out_dir):
 
     label_fc = f"{ic_date} IC - forecast vs {source}"
     hov_path = out_dir / f"hovmoller_forecast_{source.lower()}.png"
-    hov.plot_hovmoller(hov_anom, lat_crop, pc_dates, pc_dates=pc_dates, pc_r=r,
-                        label=label_fc, output_path=hov_path)
-    written.append(hov_path)
+    hovmoller_jobs.append(HovmollerJob(
+        anom=hov_anom, lat=lat_crop, dates=pc_dates, pc_dates=pc_dates, pc_r=r,
+        label=label_fc, output_path=hov_path,
+    ))
 
     phase_path = out_dir / f"phase_diagram_forecast_{source.lower()}.png"
     phase.plot_phase_diagram(pcs_norm[0], pcs_norm[1], pc_dates,
@@ -380,14 +400,14 @@ def process_source(source, forecast_ds, ic_date, out_dir):
     if len(years) != 1:
         logger.warning("Forecast's PC dates span multiple years (%s) for %s -- "
                         "skipping the actual-observation comparison.", list(years), source)
-        return written
+        return written, hovmoller_jobs
     year = int(years[0])
 
     if not cache_path(source, year).exists():
         logger.info("No cached observations for %s %d -- forecast is outside the historical "
                     "record, skipping the actual-observation comparison for %s.",
                     source, year, source)
-        return written
+        return written, hovmoller_jobs
 
     season_start = pc_dates[0].strftime("%m-%d")
     season_end = pc_dates[-1].strftime("%m-%d")
@@ -397,14 +417,15 @@ def process_source(source, forecast_ds, ic_date, out_dir):
     if len(actual_dates) == 0:
         logger.info("No observed data in %s-%s for %s %d -- skipping actual comparison.",
                     season_start, season_end, source, year)
-        return written
+        return written, hovmoller_jobs
 
     label_obs = f"{year} actual - {source}"
     pc_dates_obs, pc_r_obs = hov.load_pc_amplitude(year, source)
     actual_hov_path = out_dir / f"hovmoller_actual_{source.lower()}.png"
-    hov.plot_hovmoller(actual_anom, actual_lat, actual_dates, pc_dates=pc_dates_obs,
-                        pc_r=pc_r_obs, label=label_obs, output_path=actual_hov_path)
-    written.append(actual_hov_path)
+    hovmoller_jobs.append(HovmollerJob(
+        anom=actual_anom, lat=actual_lat, dates=actual_dates, pc_dates=pc_dates_obs,
+        pc_r=pc_r_obs, label=label_obs, output_path=actual_hov_path,
+    ))
 
     pc1_obs, pc2_obs, dates_obs = load_pc_series(pcs_path(source))
     mask = dates_obs.isin(pc_dates)
@@ -417,7 +438,7 @@ def process_source(source, forecast_ds, ic_date, out_dir):
         logger.info("No overlapping PC dates in the saved record for %s %d -- "
                     "skipping the actual phase diagram.", source, year)
 
-    return written
+    return written, hovmoller_jobs
 
 
 def run_one_forecast(forecast_path, args, grid_lat, grid_lon, ic_date_override=None):
@@ -465,9 +486,36 @@ def run_one_forecast(forecast_path, args, grid_lat, grid_lon, ic_date_override=N
     forecast_ds = ensure_on_target_grid(forecast_ds, grid_lat, grid_lon, args.grid_file)
 
     written = []
+    all_hovmoller_jobs = []
     for source in SOURCES:
         logger.info("Processing source %s...", source)
-        written.extend(process_source(source, forecast_ds, ic_date, out_dir))
+        source_written, source_jobs = process_source(source, forecast_ds, ic_date, out_dir)
+        written.extend(source_written)
+        all_hovmoller_jobs.extend(source_jobs)
+
+    if not all_hovmoller_jobs:
+        logger.warning("No Hovmoller plots to render for IC date %s (no source had a saved "
+                        "climatology) -- skipping the shared-scale render step.", ic_date)
+        return written
+
+    # One shared vmax/pc_xlim across every Hovmoller plot for this IC date
+    # (forecast + actual, both sources), so they're directly comparable
+    # instead of each auto-scaling to its own data.
+    vmax, pc_xlim = common_hovmoller_scale(
+        (job.anom for job in all_hovmoller_jobs),
+        pc_rs=(job.pc_r for job in all_hovmoller_jobs),
+    )
+    logger.info("Shared Hovmoller scale for IC date %s across %d plot(s): vmax=%.3f, pc_xlim=%s",
+                ic_date, len(all_hovmoller_jobs), vmax, pc_xlim)
+
+    for job in all_hovmoller_jobs:
+        hov.plot_hovmoller(
+            job.anom, job.lat, job.dates, pc_dates=job.pc_dates, pc_r=job.pc_r,
+            label=job.label, output_path=job.output_path,
+            vmax=vmax, pc_xlim=pc_xlim,
+        )
+        written.append(job.output_path)
+
     return written
 
 

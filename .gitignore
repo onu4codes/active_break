@@ -8,3 +8,6 @@ data/imerg_raw/
 *.out
 data/forecasts/*
 __pycache__/
+*.nc4
+*.log
+.DS_Store
