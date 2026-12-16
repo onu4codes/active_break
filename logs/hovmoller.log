@@ -366,3 +366,49 @@
 2026-12-14 15:03:52,674 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/phase_diagram_forecast_imerg.png
 2026-12-14 15:42:53,474 - INFO - Cache file for IMERG 2015 has precip dims ('time', 'longitude', 'latitude') -- reordering to (time, latitude, longitude) to match the climatology.
 2026-12-14 15:43:47,406 - INFO - Cache file for IMERG 2015 has precip dims ('time', 'longitude', 'latitude') -- reordering to (time, latitude, longitude) to match the climatology.
+2026-12-14 15:50:18,649 - INFO - Found 2 forecast file(s) to process: /Users/admin/Downloads/forecast/tp_daily.zarr, /Users/admin/Downloads/forecast/tp_daily_20100802.zarr
+2026-12-14 15:50:18,685 - INFO - Loading forecast from /Users/admin/Downloads/forecast/tp_daily.zarr
+2026-12-14 15:50:18,685 - INFO - Opening /Users/admin/Downloads/forecast/tp_daily.zarr as a Zarr store.
+2026-12-14 15:50:19,153 - INFO - IC date 2010-06-03 for /Users/admin/Downloads/forecast/tp_daily.zarr
+2026-12-14 15:50:19,153 - INFO - Forecast has 46 day(s); 31 lead day(s) will get a MISO PC (lead 1 to lead 31).
+2026-12-14 15:50:19,153 - INFO - Regridding forecast to the target 1.5-degree grid via CDO remapcon...
+2026-12-14 15:50:19,154 - INFO - Writing temporary NetCDF for CDO regridding...
+2026-12-14 15:50:19,540 - INFO - Running CDO remapcon with grid config: grid_1p5.txt
+2026-12-14 15:50:20,157 - INFO - Processing source GPCP...
+2026-12-14 15:50:20,350 - INFO - Saved Hovmoller diagram to /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-06-03/hovmoller_forecast_gpcp.png
+2026-12-14 15:50:20,660 - INFO - Saved phase diagram to /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-06-03/phase_diagram_forecast_gpcp.png
+2026-12-14 15:50:20,831 - INFO - Saved Hovmoller diagram to /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-06-03/hovmoller_actual_gpcp.png
+2026-12-14 15:50:21,115 - INFO - Saved phase diagram to /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-06-03/phase_diagram_actual_gpcp.png
+2026-12-14 15:50:21,115 - INFO - Processing source IMERG...
+2026-12-14 15:50:21,259 - INFO - Saved Hovmoller diagram to /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-06-03/hovmoller_forecast_imerg.png
+2026-12-14 15:50:21,543 - INFO - Saved phase diagram to /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-06-03/phase_diagram_forecast_imerg.png
+2026-12-14 15:50:21,543 - INFO - No cached observations for IMERG 2010 -- forecast is outside the historical record, skipping the actual-observation comparison for IMERG.
+2026-12-14 15:50:21,543 - INFO - Loading forecast from /Users/admin/Downloads/forecast/tp_daily_20100802.zarr
+2026-12-14 15:50:21,543 - INFO - Opening /Users/admin/Downloads/forecast/tp_daily_20100802.zarr as a Zarr store.
+2026-12-14 15:50:21,742 - INFO - IC date 2010-08-02 for /Users/admin/Downloads/forecast/tp_daily_20100802.zarr
+2026-12-14 15:50:21,742 - INFO - Forecast has 46 day(s); 31 lead day(s) will get a MISO PC (lead 1 to lead 31).
+2026-12-14 15:50:21,742 - INFO - Regridding forecast to the target 1.5-degree grid via CDO remapcon...
+2026-12-14 15:50:21,742 - INFO - Writing temporary NetCDF for CDO regridding...
+2026-12-14 15:50:21,764 - INFO - Running CDO remapcon with grid config: grid_1p5.txt
+2026-12-14 15:50:22,017 - INFO - Processing source GPCP...
+2026-12-14 15:50:22,161 - INFO - Saved Hovmoller diagram to /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/hovmoller_forecast_gpcp.png
+2026-12-14 15:50:22,437 - INFO - Saved phase diagram to /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/phase_diagram_forecast_gpcp.png
+2026-12-14 15:50:22,590 - INFO - Saved Hovmoller diagram to /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/hovmoller_actual_gpcp.png
+2026-12-14 15:50:22,874 - INFO - Saved phase diagram to /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/phase_diagram_actual_gpcp.png
+2026-12-14 15:50:22,874 - INFO - Processing source IMERG...
+2026-12-14 15:50:23,046 - INFO - Saved Hovmoller diagram to /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/hovmoller_forecast_imerg.png
+2026-12-14 15:50:23,322 - INFO - Saved phase diagram to /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/phase_diagram_forecast_imerg.png
+2026-12-14 15:50:23,322 - INFO - No cached observations for IMERG 2010 -- forecast is outside the historical record, skipping the actual-observation comparison for IMERG.
+2026-12-14 15:50:23,322 - INFO - Done. Wrote 12 file(s) total:
+2026-12-14 15:50:23,323 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-06-03/hovmoller_forecast_gpcp.png
+2026-12-14 15:50:23,323 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-06-03/phase_diagram_forecast_gpcp.png
+2026-12-14 15:50:23,323 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-06-03/hovmoller_actual_gpcp.png
+2026-12-14 15:50:23,323 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-06-03/phase_diagram_actual_gpcp.png
+2026-12-14 15:50:23,323 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-06-03/hovmoller_forecast_imerg.png
+2026-12-14 15:50:23,323 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-06-03/phase_diagram_forecast_imerg.png
+2026-12-14 15:50:23,323 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/hovmoller_forecast_gpcp.png
+2026-12-14 15:50:23,323 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/phase_diagram_forecast_gpcp.png
+2026-12-14 15:50:23,323 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/hovmoller_actual_gpcp.png
+2026-12-14 15:50:23,323 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/phase_diagram_actual_gpcp.png
+2026-12-14 15:50:23,323 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/hovmoller_forecast_imerg.png
+2026-12-14 15:50:23,323 - INFO -   /Users/admin/Documents/GitHub/active_break/data/forecasts/2010-08-02/phase_diagram_forecast_imerg.png
