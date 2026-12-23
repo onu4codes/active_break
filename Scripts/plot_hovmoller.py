@@ -79,11 +79,10 @@ DEFAULT_OUTPUT_DIR = REPO_ROOT / "data" / "indices" / "hovmoller"
 LAT_MIN, LAT_MAX = -12.5, 30.5
 LON_MIN, LON_MAX = 60.5, 95.5
 
-# Season window matching PC_START/PC_LEN in create_miso_indices.py (1 June
-# - 30 Sep, 122 days), so a year's Hovmoller lines up date-for-date with
+# First and last PC dates from utils/season.py, so a year's Hovmoller
+# lines up date-for-date with
 # that year's phase diagram / PC amplitude panel.
-SEASON_START = "06-01"
-SEASON_END = "09-30"
+from utils.season import PC_LABEL_START as SEASON_START, PC_LABEL_END as SEASON_END
 
 
 def cache_path(source, year):

@@ -100,7 +100,8 @@ logger = logging.getLogger(__name__)
 # lead-index dimension paired with a scalar reference date.
 TIME_CANDIDATES = ("time", "valid_time", "lead_time", "forecast_time")
 
-LAG = 15  # must match create_miso_indices.py's LAG -- the EOF basis is fit on exactly this.
+from utils.season import LAG  # shared with create_miso_indices.py: the EOF basis is fit on it
+from utils.paths import cache_path as _cache_file, source_var
 
 # Same narrow study-region crop used for every Hovmoller/phase-diagram
 # comparison elsewhere in this project (plot_hovmoller.py's LAT_MIN/MAX,
@@ -346,6 +347,28 @@ def compute_forecast_pcs(precip_lonavg, lag):
     return lag_matrix, n_valid
 
 
+def observed_prefix_anomaly(source, first_date, lag, clim_mmdd, clim_precip):
+    """Observed anomaly, shape (lag, lat, lon), for the `lag` calendar days
+    immediately before `first_date`. Read from the regridded historical cache,
+    which holds full years, then made anomalous with the same climatology."""
+    prefix_dates = pd.date_range(end=first_date - pd.Timedelta(days=1), periods=lag)
+    var = source_var(source)
+    pieces = []
+    for year in sorted(set(prefix_dates.year)):
+        path = _cache_file(source, year)
+        if not path.exists():
+            raise FileNotFoundError(
+                f"Observed {source} data for {year} is needed for the {lag} days before "
+                f"{first_date:%Y-%m-%d} but {path} does not exist."
+            )
+        with xr.open_dataset(path) as ds:
+            in_year = prefix_dates[prefix_dates.year == year]
+            pieces.append(ds[var].sel(time=in_year).load())
+    obs = xr.concat(pieces, dim="time").sortby("time")
+    obs_dates = pd.DatetimeIndex(obs["time"].values)
+    return anomaly_against_climatology(obs.values, obs_dates, clim_mmdd, clim_precip)
+
+
 def process_source(source, forecast_ds, ic_date, out_dir):
     """Project one source's EOF basis onto the forecast, write that
     source's forecast phase diagram (and, if the forecast's lead-day dates
@@ -368,16 +391,19 @@ def process_source(source, forecast_ds, ic_date, out_dir):
     dates = pd.DatetimeIndex(forecast_ds["time"].values)
     precip_full = forecast_ds["precip"].values   # (time, lat, lon), same grid as clim_precip
 
-    anomaly_full = anomaly_against_climatology(precip_full, dates, clim_mmdd, clim_precip)
+    # The first windows need the LAG observed days just before lead 1, so prepend them.
+    prefix_anom = observed_prefix_anomaly(source, dates[0], LAG, clim_mmdd, clim_precip)
+    anomaly_fc = anomaly_against_climatology(precip_full, dates, clim_mmdd, clim_precip)
+    anomaly_full = np.concatenate([prefix_anom, anomaly_fc], axis=0)
     anomaly_crop, lat_crop, _ = crop_box_numpy(anomaly_full, clim_lat, clim_lon, STUDY_LAT, STUDY_LON)
-    precip_lonavg = lon_average(anomaly_crop)   # (time, lat_crop)
+    precip_lonavg = lon_average(anomaly_crop)   # (LAG + lead days, lat_crop)
 
     eof, column_mean, pc_std = load_eof_basis(source)
     lag_matrix, n_valid = compute_forecast_pcs(precip_lonavg, LAG)
     pcs_norm = project_onto_eof(lag_matrix, eof, column_mean, pc_std)   # (2, n_valid)
     pc_dates = dates[:n_valid]
 
-    hov_anom = precip_lonavg[:n_valid]   # trimmed to the same lead range as the PCs/phase diagram
+    hov_anom = precip_lonavg[LAG:]   # forecast days only: the same dates as the PCs
     r = np.sqrt(pcs_norm[0] ** 2 + pcs_norm[1] ** 2)
 
     label_fc = f"{ic_date} IC - forecast vs {source}"
@@ -465,9 +491,9 @@ def run_one_forecast(forecast_path, args, grid_lat, grid_lon):
     out_dir.mkdir(parents=True, exist_ok=True)
 
     n_time = forecast_ds.sizes["time"]
-    validate_min_lead_time(n_time, LAG)
-    logger.info("Forecast has %d day(s); %d lead day(s) will get a MISO PC (lead 1 to lead %d).",
-                n_time, n_time - LAG, n_time - LAG)
+    validate_min_lead_time(n_time)
+    logger.info("Forecast has %d day(s); %d lead day(s) each get a MISO PC; %d observed day(s) before lead 1 supply the windows.",
+                n_time, n_time, LAG)
 
     validate_domain_covers(forecast_ds["lat"].values, forecast_ds["lon"].values,
                             STUDY_LAT, STUDY_LON, label="Forecast")

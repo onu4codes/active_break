@@ -18,6 +18,15 @@ import matplotlib.pyplot as plt
 
 from utils import (
     regrid_remapcon,
+    SEASON_LEN,
+    LAG,
+    PC_START,
+    PC_LEN,
+    PC_LABEL_START,
+    PC_LABEL_END,
+    SEASON_START_MMDD,
+    SEASON_END_MMDD,
+    PC_LABEL_START_MMDD,
     LAT_CANDIDATES,
     LON_CANDIDATES,
     find_coord,
@@ -74,15 +83,7 @@ SOURCE_CONFIG = {
 START_YEAR = 2001
 END_YEAR = 2024
 
-# Season: 1 June to 15 October = 137 days. The PC season is 1 June to 30 September
-# (122 days). Each PC date d uses day d and the LAG days *after* it (forward lag), so
-# the 1-15 Oct lead-out is the lookahead window for 16-30 Sep's PCs, and every one of the
-# 122 June-Sep days gets a PC computed entirely within its own year's season -- no day is
-# dropped, and no window reaches into the next year's data.
-SEASON_LEN = 137      # 1 June - 15 Oct
-LAG = 15
-PC_START = 0          # index of 1 June within the 1 June - 15 Oct season
-PC_LEN = SEASON_LEN - LAG   # 122 days, 1 June - 30 Sep
+# Season, LAG and PC dates are defined once in utils/season.py (imported above).
 NEOF = 2
 
 # Crop applied to each file as it is read: the study box plus 4 degrees on each side.
@@ -297,7 +298,7 @@ def filter_ds(ds, start_date, end_date, lat_range, lon_range):
     Filter by time range, then lat/lon box, then season.
     start_date, end_date : strings in YYYYMMDD format
     lat_range, lon_range : [min, max]
-    Season: 1 June through 15 October of every year.
+    Season: SEASON_START through SEASON_END (utils/season.py) of every year.
     """
     start = pd.to_datetime(start_date, format="%Y%m%d")
     end = pd.to_datetime(end_date, format="%Y%m%d")
@@ -307,7 +308,7 @@ def filter_ds(ds, start_date, end_date, lat_range, lon_range):
                 longitude=slice(lon_range[0], lon_range[1]))
 
     month_day = ds["time.month"] * 100 + ds["time.day"]
-    ds = ds.sel(time=(month_day >= 601) & (month_day <= 1015))
+    ds = ds.sel(time=(month_day >= SEASON_START_MMDD) & (month_day <= SEASON_END_MMDD))
     return ds
 
 
@@ -345,7 +346,7 @@ def plot_fig2(eof, lat, nlat, NL, lags_to_show=None, mode_signs=(1, 1)):
 def plot_fig3(pc, dates, years=None, title=""):
     """
     Recreates Fig. 3: PC1 (solid blue) and PC2 (dotted red), each normalized
-    by its own standard deviation. Only window end dates from 1 Jun to 30 Sep
+    by its own standard deviation. Only window end dates from PC_LABEL_START to PC_LABEL_END
     are plotted, seasons back to back, with one tick per year.
 
     pc    : (2, ncol) PCs
@@ -358,8 +359,8 @@ def plot_fig3(pc, dates, years=None, title=""):
     dates = pd.DatetimeIndex(dates)
     yrs = dates.year.values
 
-    md = dates.month * 100 + dates.day                       # 601 = 1 Jun, 930 = 30 Sep
-    mask = (md >= 601) & (md <= 930)
+    md = dates.month * 100 + dates.day                       # window end dates: PC_LABEL_START_MMDD to SEASON_END_MMDD
+    mask = (md >= PC_LABEL_START_MMDD) & (md <= SEASON_END_MMDD)
     if years is not None:
         mask &= np.isin(yrs, years)
     if not mask.any():
@@ -535,8 +536,8 @@ def main():
         attrs={
             "source": source,
             "description": "MISO principal components, normalized by their standard deviation "
-                           f"over {START_YEAR}-{END_YEAR}. Dates are 1 June to 30 September; "
-                           f"each PC uses the date and the {LAG} days after it (forward lags).",
+                           f"over {START_YEAR}-{END_YEAR}. Dates are {PC_LABEL_START} to {PC_LABEL_END}; "
+                           f"each PC is labelled by the last day of a {LAG + 1}-day window (the date and the {LAG} days before it).",
         },
     )
     pc_ds["pc1"].attrs["long_name"] = "first principal component (normalized)"

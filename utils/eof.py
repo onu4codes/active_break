@@ -15,20 +15,18 @@ import numpy as np
 import pandas as pd
 
 from .paths import column_mean_path, miso_eof_path, pc_std_path
+from .season import SEASON_START
 
 
 def build_lag_matrix_forward(precip, years, lag, pc_start, pc_len, season_len):
     """
-    precip : (time, space), whole 1 June - 15 Oct seasons of season_len days, one per year.
-    For each day d in 1 June - 30 Sep (pc_len days) of each season, builds a forward lag
+    precip : (time, space), whole seasons of season_len days (SEASON_START..SEASON_END), one per year.
+    For each base day d in the season (pc_len days from pc_start), builds a forward lag
     window: block k holds precipitation on day d + k, so block 0 always holds day d itself,
-    and block `lag` holds day d + lag. Because season_len already includes the lag-length
-    lead-out after 30 Sep (1-15 Oct), every one of the pc_len days gets a full window
-    entirely within its own season -- no day is dropped, and no window reaches into a
-    neighboring year's data.
-    Returns:
+    and block `lag` holds day d + lag, the labelled date. Every window lies inside its own season.
+        Returns:
         x     : (space * (lag + 1), n_seasons * pc_len)
-        dates : DatetimeIndex, one date per column (the PC date d)
+        dates : DatetimeIndex, one date per column (the labelled date d + lag)
     """
     n_time, n_space = precip.shape
     n_seasons = n_time // season_len
@@ -41,13 +39,15 @@ def build_lag_matrix_forward(precip, years, lag, pc_start, pc_len, season_len):
     col = 0
     for s in range(n_seasons):
         season = precip[s * season_len:(s + 1) * season_len]      # (season_len, space)
-        for d in range(pc_start, pc_start + pc_len):                # d: index of 1 June .. 30 Sep
+        for d in range(pc_start, pc_start + pc_len):                # d: base-day index within the season (SEASON_START + d)
             window = season[d:d + lag + 1]                          # (lag + 1, space), day d first
             x[:, col] = window.reshape(-1)
             col += 1
 
+    # Each window is labelled by its LAST day: base day (SEASON_START + pc_start + k) plus lag.
+    label_offsets = pd.to_timedelta(np.arange(pc_start, pc_start + pc_len) + lag, unit="D")
     dates = pd.DatetimeIndex(
-        np.concatenate([pd.date_range(f"{yr}-06-01", periods=pc_len).values for yr in years])
+        np.concatenate([(pd.Timestamp(f"{yr}-{SEASON_START}") + label_offsets).values for yr in years])
     )
     return x, dates
 

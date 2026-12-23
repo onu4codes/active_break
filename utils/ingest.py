@@ -229,13 +229,9 @@ def read_zarr_v3_via_tensorstore(path) -> xr.Dataset:
     return xr.Dataset(data_vars=data_vars, coords=coords)
 
 
-def validate_min_lead_time(n_time: int, lag: int) -> None:
-    """Raise ValueError if the forecast is too short to produce even a
-    single MISO PC: a forward-lag window needs `lag` days *after* the PC
-    date, so the minimum usable forecast length is lag + 1 days."""
-    min_len = lag + 1
-    if n_time < min_len:
-        raise ValueError(
-            f"Forecast has only {n_time} day(s), but at least {min_len} are needed "
-            f"(computing even one MISO PC needs {lag} days of lookahead after it)."
-        )
+def validate_min_lead_time(n_time: int) -> None:
+    """Raise ValueError if the forecast has no lead days at all. The windows
+    for the forecast's first days borrow observed days from before lead 1,
+    so a forecast needs only one lead day to produce PCs."""
+    if n_time < 1:
+        raise ValueError("Forecast has no lead days.")
