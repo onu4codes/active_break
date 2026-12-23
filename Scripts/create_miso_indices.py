@@ -68,7 +68,7 @@ SOURCE_CONFIG = {
         "var_name": "precip",
         "file_pattern": "gpcp_v01r03_daily_d*.nc",
         "year_regex": r"_d(\d{4})\d{4}_",
-        "eof_signs": (1, -1),    # flip the first mode only
+        "eof_signs": (-1, 1),    # flip the first mode only
     },
     "IMERG": {
         "default_dir": REPO_ROOT / "data" / "raw" / "imerg_raw",
