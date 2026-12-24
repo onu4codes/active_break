@@ -1,7 +1,7 @@
 """
 Central registry of on-disk locations shared by the training script
 (create_miso_indices.py), the two diagnostic plotting scripts
-(plot_hovmoller.py, plot_phase_diagram.py), and the operational forecast
+(utils/hovmoller.py, utils/phase_diagram.py), and the operational forecast
 pipeline. Each of those used to build its own `REPO_ROOT / "data" / ...`
 strings for the same handful of files (the climatology, the saved EOF
 basis, the PC time series, the per-year regrid cache); collecting them

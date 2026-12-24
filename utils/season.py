@@ -1,6 +1,6 @@
 """
 Single source of truth for the MISO season, lag and PC dates.
-create_miso_indices.py, run_forecast_pipeline.py and plot_hovmoller.py all read
+create_miso_indices.py, run_forecast_pipeline.py and utils/hovmoller.py all read
 from here. Change the values below, then re-run training with --rebuild.
 
   SEASON_START .. SEASON_END : calendar span (MM-DD, inclusive) of every year

@@ -1,7 +1,7 @@
 """
 Reading a saved MISO PC netCDF file (pcs_<source>.nc, as produced by
-create_miso_indices.py). plot_hovmoller.py's PC-amplitude side panel and
-plot_phase_diagram.py's phase trajectory both need the same pc1/pc2/date
+create_miso_indices.py). utils/hovmoller.py's PC-amplitude side panel and
+utils/phase_diagram.py's phase trajectory both need the same pc1/pc2/date
 triple -- previously each had its own copy of the netCDF4 + num2date
 decoding logic.
 """

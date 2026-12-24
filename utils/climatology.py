@@ -28,7 +28,7 @@ def get_daily_anomalies(ds: xr.Dataset, climatology: xr.Dataset) -> xr.Dataset:
 
 def load_climatology_numpy(source, var=None):
     """Read a saved climatology_<source>.nc straight into numpy arrays, for
-    callers (plot_hovmoller.py, the operational pipeline) that work with
+    callers (utils/hovmoller.py, the operational pipeline) that work with
     plain arrays rather than xarray. `var` defaults to that source's own
     rainfall variable name (GPCP: "precip", IMERG: "precipitation") --
     pass it explicitly only to override that.

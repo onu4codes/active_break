@@ -83,3 +83,30 @@ def common_hovmoller_scale(anoms, pc_rs=None, percentile=98, pc_headroom=1.05):
                 pc_xlim = (0.0, float(all_r.max()) * pc_headroom)
 
     return vmax, pc_xlim
+
+
+def plot_bcc_curves(by_lead, summary, output_path=None):
+    """BCC against lead day for each source, with each source's Fisher mean as a dashed line."""
+    import matplotlib.pyplot as plt
+
+    colors = {"GPCP": "tab:blue", "IMERG": "tab:orange"}
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    for src, g in by_lead.groupby("source"):
+        g = g.sort_values("lead_day")
+        ax.plot(g["lead_day"], g["bcc"], marker="o", ms=3, color=colors.get(src), label=f"{src} BCC")
+    for _, row in summary.iterrows():
+        ax.axhline(
+            row["fisher_mean_bcc"], color=colors.get(row["source"]), ls="--", lw=1,
+            label=f"{row['source']} mean (leads {int(row['lead_min'])}-{int(row['lead_max'])}): "
+                  f"{row['fisher_mean_bcc']:.3f}",
+        )
+    ax.set_xlabel("Lead day")
+    ax.set_ylabel("Bivariate correlation (BCC)")
+    ax.set_ylim(-1, 1)
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    if output_path is not None:
+        fig.savefig(output_path, dpi=150)
+        plt.close(fig)
+    return fig

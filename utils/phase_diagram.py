@@ -21,9 +21,9 @@ projecting onto the saved EOF basis -- it doesn't care whether the PCs
 came from the historical record or a live run.
 
 CLI usage:
-    python scripts/plot_phase_diagram.py --source GPCP --year 2015
-    python scripts/plot_phase_diagram.py --input data/indices/pcs_imerg.nc --year 2010 2015
-    python scripts/plot_phase_diagram.py --source GPCP                    # every year in the file
+    python -m utils.phase_diagram --source GPCP --year 2015
+    python -m utils.phase_diagram --input data/indices/pcs_imerg.nc --year 2010 2015
+    python -m utils.phase_diagram --source GPCP                    # every year in the file
 """
 import sys
 from pathlib import Path
@@ -40,7 +40,7 @@ import matplotlib
 matplotlib.use("Agg")  # headless-safe: save figures without needing a display
 import matplotlib.pyplot as plt
 
-from utils import load_pc_series, date_tick_positions
+from . import load_pc_series, date_tick_positions
 
 LOG_FILE = REPO_ROOT / "logs" / "phase_diagram.log"
 LOG_FILE.parent.mkdir(parents=True, exist_ok=True)

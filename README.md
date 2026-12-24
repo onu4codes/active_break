@@ -16,7 +16,7 @@ There are two independent pipelines, sharing one `utils/` package:
    happened" panel wherever the forecast's dates overlap the historical
    record.
 
-Two standalone plotting scripts (`plot_hovmoller.py`, `plot_phase_diagram.py`)
+Two standalone plotting modules (`utils/hovmoller.py`, `utils/phase_diagram.py`)
 draw the historical-record versions of those same two diagram types, and are
 also imported directly by the forecast pipeline so a forecast's plots are
 drawn by the exact same code as the historical ones.
@@ -27,8 +27,6 @@ drawn by the exact same code as the historical ones.
 scripts/
   create_miso_indices.py   # training: raw files -> climatology + EOF basis + PCs
   run_forecast_pipeline.py # operational: one forecast -> phase diagram + Hovmoller
-  plot_hovmoller.py        # historical-record Hovmoller plots, from the cache
-  plot_phase_diagram.py    # historical-record phase diagrams, from the PCs
   check_raw_manifest.py    # verifies data/raw/ against data/raw/MANIFEST.md
 
 utils/                     # shared package, re-exported via utils/__init__.py
@@ -103,7 +101,7 @@ file before the training script is already partway through processing
 ## Plotting historical Hovmoller diagrams
 
 ```bash
-python scripts/plot_hovmoller.py --source gpcp
+python -m utils.hovmoller --source gpcp
 ```
 
 Plots every cached year for the source by default (`--year` restricts to

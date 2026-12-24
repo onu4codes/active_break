@@ -10,7 +10,7 @@ named by the IC date. Nothing here is cached: every run recomputes the
 forecast anomaly and PCs from scratch from the raw forecast file plus
 the saved climatology/EOF basis, and the actual-observation panels are
 reconstructed from the raw observational cache the same way
-plot_hovmoller.py already does for a historical year.
+utils/hovmoller.py already does for a historical year.
 
 This script deliberately does none of its own Hovmoller/phase-diagram
 drawing: `plot_hovmoller.plot_hovmoller()` and
@@ -78,8 +78,9 @@ from utils import (
     common_hovmoller_scale,
 )
 
-import plot_hovmoller as hov
-import plot_phase_diagram as phase
+from utils import hovmoller as hov
+from utils import phase_diagram as phase
+from utils import skill
 
 LOG_FILE = REPO_ROOT / "logs" / "forecast_pipeline.log"
 LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -104,7 +105,7 @@ from utils.season import LAG  # shared with create_miso_indices.py: the EOF basi
 from utils.paths import cache_path as _cache_file, source_var
 
 # Same narrow study-region crop used for every Hovmoller/phase-diagram
-# comparison elsewhere in this project (plot_hovmoller.py's LAT_MIN/MAX,
+# comparison elsewhere in this project (utils/hovmoller.py's LAT_MIN/MAX,
 # LON_MIN/MAX); reused directly rather than re-declared here so the two can
 # never quietly drift apart.
 STUDY_LAT = (hov.LAT_MIN, hov.LAT_MAX)
@@ -115,7 +116,7 @@ STUDY_LON = (hov.LON_MIN, hov.LON_MAX)
 # Hovmoller plot for this IC date (forecast + actual, both sources) and
 # hand them all through common_hovmoller_scale() for one shared vmax/pc_xlim
 # before any of them actually get drawn -- the same reasoning as
-# plot_hovmoller.py's own two-pass main(). Phase diagrams aren't deferred:
+# utils/hovmoller.py's own two-pass main(). Phase diagrams aren't deferred:
 # the user only asked for a shared scale on the Hovmoller colorbar/PC panel.
 HovmollerJob = namedtuple(
     "HovmollerJob", ["anom", "lat", "dates", "pc_dates", "pc_r", "label", "output_path"]
@@ -407,6 +408,12 @@ def process_source(source, forecast_ds, ic_date, out_dir):
     lag_matrix, n_valid = compute_forecast_pcs(precip_lonavg, LAG)
     pcs_norm = project_onto_eof(lag_matrix, eof, column_mean, pc_std)   # (2, n_valid)
     pc_dates = dates[:n_valid]
+    obs_pc1, obs_pc2, obs_dates = load_pc_series(pcs_path(source))
+    pair_list, n_skipped = skill.pair_rows(source, ic_date, pcs_norm[0], pcs_norm[1], pc_dates,
+                                           obs_pc1, obs_pc2, obs_dates)
+    skill.write_pairs(source, ic_date, pair_list)
+    logger.info("Skill pairs for %s, IC %s: %d written, %d skipped (no observed PC on that date).",
+                source, ic_date, len(pair_list), n_skipped)
 
     hov_anom = precip_lonavg[LAG:]   # forecast days only: the same dates as the PCs
     r = np.sqrt(pcs_norm[0] ** 2 + pcs_norm[1] ** 2)

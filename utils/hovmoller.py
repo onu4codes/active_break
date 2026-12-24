@@ -22,9 +22,9 @@ create_miso_indices.py itself uses right before forming the lag matrix --
 rather than recomputed from raw data.
 
 CLI usage:
-    python scripts/plot_hovmoller.py --source gpcp --year 2015
-    python scripts/plot_hovmoller.py --source gpcp --year 2010 2015
-    python scripts/plot_hovmoller.py --source gpcp                 # every cached year
+    python -m utils.hovmoller --source gpcp --year 2015
+    python -m utils.hovmoller --source gpcp --year 2010 2015
+    python -m utils.hovmoller --source gpcp                 # every cached year
 """
 import sys
 from pathlib import Path
@@ -42,7 +42,7 @@ import matplotlib
 matplotlib.use("Agg")  # headless-safe: save figures without needing a display
 import matplotlib.pyplot as plt
 
-from utils import (
+from . import (
     cache_dir as _cache_dir,
     cache_path as _cache_path,
     climatology_path as _climatology_path,
@@ -82,7 +82,7 @@ LON_MIN, LON_MAX = 60.5, 95.5
 # First and last PC dates from utils/season.py, so a year's Hovmoller
 # lines up date-for-date with
 # that year's phase diagram / PC amplitude panel.
-from utils.season import PC_LABEL_START as SEASON_START, PC_LABEL_END as SEASON_END
+from .season import PC_LABEL_START as SEASON_START, PC_LABEL_END as SEASON_END
 
 
 def cache_path(source, year):
