@@ -166,3 +166,37 @@ def plot_amplitude_error_curves(by_lead, summary, output_path=None):
         fig.savefig(output_path, dpi=150)
         plt.close(fig)
     return fig
+
+
+def plot_phase_error_curves(by_lead, summary, output_path=None):
+    """Two panels against lead day: absolute phase error (top) and signed phase error
+    (bottom), in degrees, with each source's mean across leads as a dashed line."""
+    import matplotlib.pyplot as plt
+
+    colors = {"GPCP": "tab:blue", "IMERG": "tab:orange"}
+    fig, (ax_abs, ax_sgn) = plt.subplots(2, 1, figsize=(7, 7), sharex=True)
+    for src, g in by_lead.groupby("source"):
+        g = g.sort_values("lead_day")
+        ax_abs.plot(g["lead_day"], g["phase_err_abs_deg"], marker="o", ms=3,
+                    color=colors.get(src), label=f"{src} absolute")
+        ax_sgn.plot(g["lead_day"], g["phase_err_signed_deg"], marker="o", ms=3,
+                    color=colors.get(src), label=f"{src} signed")
+    for _, row in summary.iterrows():
+        rng = f"leads {int(row['lead_min'])}-{int(row['lead_max'])}"
+        ax_abs.axhline(row["mean_abs_phase_error_deg"], color=colors.get(row["source"]), ls="--", lw=1,
+                       label=f"{row['source']} mean ({rng}): {row['mean_abs_phase_error_deg']:.1f} deg")
+        ax_sgn.axhline(row["mean_signed_phase_error_deg"], color=colors.get(row["source"]), ls="--", lw=1,
+                       label=f"{row['source']} mean ({rng}): {row['mean_signed_phase_error_deg']:.1f} deg")
+    ax_sgn.axhline(0, color="grey", lw=0.8)
+    ax_abs.set_ylabel("Absolute phase error (deg)")
+    ax_abs.set_ylim(bottom=0)
+    ax_sgn.set_ylabel("Signed phase error (deg)")
+    ax_sgn.set_xlabel("Lead day")
+    for ax in (ax_abs, ax_sgn):
+        ax.grid(alpha=0.3)
+        ax.legend(fontsize=7)
+    fig.tight_layout()
+    if output_path is not None:
+        fig.savefig(output_path, dpi=150)
+        plt.close(fig)
+    return fig

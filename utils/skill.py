@@ -208,3 +208,51 @@ def summarize_amplitude_error(by_lead, obs_std_by_source, lead_min=None, lead_ma
         })
     return pd.DataFrame(rows, columns=["source", "lead_min", "lead_max", "n_leads",
                                        "obs_amp_std", "mean_amp_error"])
+
+
+def phase_angles(fcst_pc1, fcst_pc2, obs_pc1, obs_pc2):
+    """Per-case signed phase difference in degrees, in (-180, 180].
+    atan2(cross, dot) with cross = o1*f2 - o2*f1 and dot = o1*f1 + o2*f2, so the full
+    circle is covered. Returns an array with one value per case."""
+    f1, f2, o1, o2 = (np.asarray(x, dtype=float) for x in (fcst_pc1, fcst_pc2, obs_pc1, obs_pc2))
+    cross = o1 * f2 - o2 * f1
+    dot = o1 * f1 + o2 * f2
+    return np.degrees(np.arctan2(cross, dot))
+
+
+def phase_error_by_lead(pairs):
+    """Mean absolute and mean signed phase error (degrees) and number of cases, for each
+    source and lead day. No threshold is applied: every case counts."""
+    out = []
+    for (src, lead), g in pairs.groupby(["source", "lead_day"]):
+        ang = phase_angles(g["fcst_pc1"], g["fcst_pc2"], g["obs_pc1"], g["obs_pc2"])
+        out.append({
+            "source": src,
+            "lead_day": int(lead),
+            "n_cases": int(len(g)),
+            "phase_err_abs_deg": float(np.mean(np.abs(ang))) if ang.size else float("nan"),
+            "phase_err_signed_deg": float(np.mean(ang)) if ang.size else float("nan"),
+        })
+    return (pd.DataFrame(out, columns=["source", "lead_day", "n_cases",
+                                       "phase_err_abs_deg", "phase_err_signed_deg"])
+            .sort_values(["source", "lead_day"]).reset_index(drop=True))
+
+
+def summarize_phase_error(by_lead, lead_min=None, lead_max=None):
+    """Plain mean across leads of the per-lead absolute and signed phase errors (degrees)
+    for each source over the chosen lead range (default: every lead present)."""
+    rows = []
+    for src, g in by_lead.groupby("source"):
+        lo = int(g["lead_day"].min()) if lead_min is None else lead_min
+        hi = int(g["lead_day"].max()) if lead_max is None else lead_max
+        sel = g[(g["lead_day"] >= lo) & (g["lead_day"] <= hi)]
+        rows.append({
+            "source": src,
+            "lead_min": lo,
+            "lead_max": hi,
+            "n_leads": int(len(sel)),
+            "mean_abs_phase_error_deg": float(sel["phase_err_abs_deg"].mean()) if len(sel) else float("nan"),
+            "mean_signed_phase_error_deg": float(sel["phase_err_signed_deg"].mean()) if len(sel) else float("nan"),
+        })
+    return pd.DataFrame(rows, columns=["source", "lead_min", "lead_max", "n_leads",
+                                       "mean_abs_phase_error_deg", "mean_signed_phase_error_deg"])
