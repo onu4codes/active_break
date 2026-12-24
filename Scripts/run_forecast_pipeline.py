@@ -365,6 +365,11 @@ def observed_prefix_anomaly(source, first_date, lag, clim_mmdd, clim_precip):
             in_year = prefix_dates[prefix_dates.year == year]
             pieces.append(ds[var].sel(time=in_year).load())
     obs = xr.concat(pieces, dim="time").sortby("time")
+    # Cache dimension order follows the regridder's output, which can differ by source.
+    # Reorder to (time, lat, lon) so it matches the climatology.
+    lat_dim = next(d for d in obs.dims if "lat" in d.lower())
+    lon_dim = next(d for d in obs.dims if "lon" in d.lower())
+    obs = obs.transpose("time", lat_dim, lon_dim)
     obs_dates = pd.DatetimeIndex(obs["time"].values)
     return anomaly_against_climatology(obs.values, obs_dates, clim_mmdd, clim_precip)
 
