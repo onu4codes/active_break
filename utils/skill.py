@@ -112,3 +112,44 @@ def summarize(by_lead, lead_min=None, lead_max=None):
             "fisher_mean_bcc": fisher_mean(sel["bcc"]),
         })
     return pd.DataFrame(rows, columns=["source", "lead_min", "lead_max", "n_leads", "fisher_mean_bcc"])
+
+
+def rmse(fcst_pc1, fcst_pc2, obs_pc1, obs_pc2):
+    """Combined bivariate RMSE over all cases at one lead:
+    sqrt(mean((f1 - o1)^2 + (f2 - o2)^2)). PCs are already normalised, so no further scaling."""
+    f1, f2, o1, o2 = (np.asarray(x, dtype=float) for x in (fcst_pc1, fcst_pc2, obs_pc1, obs_pc2))
+    if f1.size == 0:
+        return float("nan")
+    return float(np.sqrt(np.mean((f1 - o1) ** 2 + (f2 - o2) ** 2)))
+
+
+def rmse_by_lead(pairs):
+    """RMSE and number of cases for each source and lead day."""
+    out = []
+    for (src, lead), g in pairs.groupby(["source", "lead_day"]):
+        out.append({
+            "source": src,
+            "lead_day": int(lead),
+            "n_cases": int(len(g)),
+            "rmse": rmse(g["fcst_pc1"], g["fcst_pc2"], g["obs_pc1"], g["obs_pc2"]),
+        })
+    return (pd.DataFrame(out, columns=["source", "lead_day", "n_cases", "rmse"])
+            .sort_values(["source", "lead_day"]).reset_index(drop=True))
+
+
+def summarize_rmse(by_lead, lead_min=None, lead_max=None):
+    """Plain mean of the per-lead RMSE for each source over the chosen lead range
+    (default: every lead present for that source)."""
+    rows = []
+    for src, g in by_lead.groupby("source"):
+        lo = int(g["lead_day"].min()) if lead_min is None else lead_min
+        hi = int(g["lead_day"].max()) if lead_max is None else lead_max
+        sel = g[(g["lead_day"] >= lo) & (g["lead_day"] <= hi)]
+        rows.append({
+            "source": src,
+            "lead_min": lo,
+            "lead_max": hi,
+            "n_leads": int(len(sel)),
+            "mean_rmse": float(sel["rmse"].mean()) if len(sel) else float("nan"),
+        })
+    return pd.DataFrame(rows, columns=["source", "lead_min", "lead_max", "n_leads", "mean_rmse"])

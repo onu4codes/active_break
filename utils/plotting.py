@@ -110,3 +110,30 @@ def plot_bcc_curves(by_lead, summary, output_path=None):
         fig.savefig(output_path, dpi=150)
         plt.close(fig)
     return fig
+
+
+def plot_rmse_curves(by_lead, summary, output_path=None):
+    """RMSE against lead day for each source, with each source's mean RMSE as a dashed line."""
+    import matplotlib.pyplot as plt
+
+    colors = {"GPCP": "tab:blue", "IMERG": "tab:orange"}
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    for src, g in by_lead.groupby("source"):
+        g = g.sort_values("lead_day")
+        ax.plot(g["lead_day"], g["rmse"], marker="o", ms=3, color=colors.get(src), label=f"{src} RMSE")
+    for _, row in summary.iterrows():
+        ax.axhline(
+            row["mean_rmse"], color=colors.get(row["source"]), ls="--", lw=1,
+            label=f"{row['source']} mean (leads {int(row['lead_min'])}-{int(row['lead_max'])}): "
+                  f"{row['mean_rmse']:.3f}",
+        )
+    ax.set_xlabel("Lead day")
+    ax.set_ylabel("Bivariate RMSE (normalised PC units)")
+    ax.set_ylim(bottom=0)
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    if output_path is not None:
+        fig.savefig(output_path, dpi=150)
+        plt.close(fig)
+    return fig
