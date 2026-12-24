@@ -10,7 +10,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .paths import DATA_DIR
+from .paths import DATA_DIR, pcs_path
+from .pc_io import load_pc_series
 
 SKILL_DIR = DATA_DIR / "forecasts" / "skill"
 PAIRS_CSV = SKILL_DIR / "bcc_pairs.csv"
@@ -153,3 +154,57 @@ def summarize_rmse(by_lead, lead_min=None, lead_max=None):
             "mean_rmse": float(sel["rmse"].mean()) if len(sel) else float("nan"),
         })
     return pd.DataFrame(rows, columns=["source", "lead_min", "lead_max", "n_leads", "mean_rmse"])
+
+
+def amplitude_std(source):
+    """Standard deviation of the observed amplitude A = sqrt(PC1^2 + PC2^2) over the
+    full training record in pcs_<source>.nc. Used to scale the amplitude error."""
+    pc1, pc2, _ = load_pc_series(pcs_path(source))
+    return float(np.std(np.hypot(pc1, pc2)))
+
+
+def amplitude_error(fcst_pc1, fcst_pc2, obs_pc1, obs_pc2, obs_std):
+    """Normalised absolute amplitude error over all cases at one lead:
+    mean(|A_obs - A_fcst|) / obs_std, with A = sqrt(PC1^2 + PC2^2)."""
+    f1, f2, o1, o2 = (np.asarray(x, dtype=float) for x in (fcst_pc1, fcst_pc2, obs_pc1, obs_pc2))
+    if f1.size == 0:
+        return float("nan")
+    a_fcst = np.hypot(f1, f2)
+    a_obs = np.hypot(o1, o2)
+    return float(np.mean(np.abs(a_obs - a_fcst)) / obs_std)
+
+
+def amplitude_error_by_lead(pairs, obs_std_by_source):
+    """Normalised absolute amplitude error and number of cases for each source and lead day.
+    obs_std_by_source maps source name to its observed amplitude standard deviation."""
+    out = []
+    for (src, lead), g in pairs.groupby(["source", "lead_day"]):
+        out.append({
+            "source": src,
+            "lead_day": int(lead),
+            "n_cases": int(len(g)),
+            "amp_error": amplitude_error(g["fcst_pc1"], g["fcst_pc2"], g["obs_pc1"], g["obs_pc2"],
+                                         obs_std_by_source[src]),
+        })
+    return (pd.DataFrame(out, columns=["source", "lead_day", "n_cases", "amp_error"])
+            .sort_values(["source", "lead_day"]).reset_index(drop=True))
+
+
+def summarize_amplitude_error(by_lead, obs_std_by_source, lead_min=None, lead_max=None):
+    """Plain mean of the per-lead amplitude error for each source over the chosen lead range
+    (default: every lead present for that source)."""
+    rows = []
+    for src, g in by_lead.groupby("source"):
+        lo = int(g["lead_day"].min()) if lead_min is None else lead_min
+        hi = int(g["lead_day"].max()) if lead_max is None else lead_max
+        sel = g[(g["lead_day"] >= lo) & (g["lead_day"] <= hi)]
+        rows.append({
+            "source": src,
+            "lead_min": lo,
+            "lead_max": hi,
+            "n_leads": int(len(sel)),
+            "obs_amp_std": obs_std_by_source[src],
+            "mean_amp_error": float(sel["amp_error"].mean()) if len(sel) else float("nan"),
+        })
+    return pd.DataFrame(rows, columns=["source", "lead_min", "lead_max", "n_leads",
+                                       "obs_amp_std", "mean_amp_error"])
