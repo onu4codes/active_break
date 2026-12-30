@@ -81,6 +81,7 @@ from utils import (
 from utils import hovmoller as hov
 from utils import phase_diagram as phase
 from utils import skill
+from utils.plotting import plot_ensemble_members, plot_ensemble_mean_std
 
 LOG_FILE = REPO_ROOT / "logs" / "forecast_pipeline.log"
 LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -146,7 +147,14 @@ def parse_args():
     parser.add_argument("--grid-file", type=Path, default=GRID_FILE,
                          help="CDO target-grid description to regrid the forecast to, if it "
                               "isn't already on that grid.")
-    return parser.parse_args()
+    parser.add_argument("--ensemble", choices=["true", "false"], default="false",
+                         help="true: the forecast has a member dimension. The ensemble mean goes "
+                              "through the deterministic path (bcc_pairs.csv), and every member's "
+                              "PCs go to ensemble_pairs.csv with the member phase diagrams. "
+                              "false: deterministic forecast, unchanged behaviour.")
+    args = parser.parse_args()
+    args.ensemble = args.ensemble == "true"
+    return args
 
 
 def _is_zarr_store_dir(path):
@@ -375,6 +383,83 @@ def observed_prefix_anomaly(source, first_date, lag, clim_mmdd, clim_precip):
     return anomaly_against_climatology(obs.values, obs_dates, clim_mmdd, clim_precip)
 
 
+MEMBER_CANDIDATES = ("member", "members", "ensemble", "number", "realization", "ens", "ensemble_member")
+
+
+def find_member_dim(ds):
+    """Name of the ensemble-member dimension of the rainfall variable, or None."""
+    dims = ds["precip"].dims
+    for name in MEMBER_CANDIDATES:
+        if name in dims:
+            return name
+    return None
+
+
+def ensemble_members_and_mean(ds, grid_lat, grid_lon, grid_file):
+    """Regrid every member on its own (so the single-field regridding path is used),
+    then return (member_precip, mean_ds): member_precip is (n_members, time, lat, lon)
+    and mean_ds is a dataset of the member mean with the same coordinates."""
+    mdim = find_member_dim(ds)
+    if mdim is None:
+        raise ValueError(
+            f"--ensemble true, but no member dimension was found in the rainfall variable "
+            f"(looked for {', '.join(MEMBER_CANDIDATES)}; dims are {ds['precip'].dims})."
+        )
+    members = []
+    for i in range(ds.sizes[mdim]):
+        one = ds.isel({mdim: i}, drop=True)
+        members.append(ensure_on_target_grid(one, grid_lat, grid_lon, grid_file))
+    member_precip = np.stack([m["precip"].values for m in members])
+    mean_ds = members[0].copy(deep=True)
+    mean_ds["precip"] = (members[0]["precip"].dims, member_precip.mean(axis=0))
+    logger.info("Ensemble: %d members, regridded and averaged for the mean run.", member_precip.shape[0])
+    return member_precip, mean_ds
+
+
+def forecast_pcs_for_field(source, precip_full, dates):
+    """The same anomaly -> window -> EOF projection process_source uses, for one field.
+    Returns (pcs_norm (2, n_valid), pc_dates)."""
+    clim_mmdd, clim_precip, clim_lat, clim_lon = load_climatology_numpy(source)
+    prefix_anom = observed_prefix_anomaly(source, dates[0], LAG, clim_mmdd, clim_precip)
+    anomaly_fc = anomaly_against_climatology(precip_full, dates, clim_mmdd, clim_precip)
+    anomaly_full = np.concatenate([prefix_anom, anomaly_fc], axis=0)
+    anomaly_crop, _, _ = crop_box_numpy(anomaly_full, clim_lat, clim_lon, STUDY_LAT, STUDY_LON)
+    precip_lonavg = lon_average(anomaly_crop)
+    eof, column_mean, pc_std = load_eof_basis(source)
+    lag_matrix, n_valid = compute_forecast_pcs(precip_lonavg, LAG)
+    pcs_norm = project_onto_eof(lag_matrix, eof, column_mean, pc_std)
+    return pcs_norm, dates[:n_valid]
+
+
+def write_ensemble_outputs(source, member_precip, dates, ic_date, out_dir):
+    """Project every member, save member pairs against the observed PCs, and draw the
+    all-members phase diagram and the mean +-1 std phase diagram. Returns written files."""
+    member_pc1, member_pc2 = [], []
+    pc_dates = None
+    for i in range(member_precip.shape[0]):
+        pcs_norm, pc_dates = forecast_pcs_for_field(source, member_precip[i], dates)
+        member_pc1.append(pcs_norm[0])
+        member_pc2.append(pcs_norm[1])
+    member_pc1 = np.array(member_pc1)
+    member_pc2 = np.array(member_pc2)
+
+    obs_pc1, obs_pc2, obs_dates = load_pc_series(pcs_path(source))
+    rows, n_rows = skill.member_pair_rows(source, ic_date, member_pc1, member_pc2, pc_dates,
+                                          obs_pc1, obs_pc2, obs_dates)
+    skill.write_member_pairs(source, ic_date, rows)
+    logger.info("Member pairs for %s, IC %s: %d rows (%d members).",
+                source, ic_date, n_rows, member_pc1.shape[0])
+
+    label = f"{ic_date} IC - {source} ensemble members"
+    members_path = out_dir / f"phase_diagram_members_{source.lower()}.png"
+    plot_ensemble_members(member_pc1, member_pc2, title=label, output_path=members_path)
+    mean_std_path = out_dir / f"phase_diagram_mean_std_{source.lower()}.png"
+    plot_ensemble_mean_std(member_pc1.mean(axis=0), member_pc2.mean(axis=0),
+                           member_pc1.std(axis=0), member_pc2.std(axis=0),
+                           title=f"{ic_date} IC - {source} ensemble", output_path=mean_std_path)
+    return [members_path, mean_std_path]
+
+
 def process_source(source, forecast_ds, ic_date, out_dir):
     """Project one source's EOF basis onto the forecast, write that
     source's forecast phase diagram (and, if the forecast's lead-day dates
@@ -510,7 +595,15 @@ def run_one_forecast(forecast_path, args, grid_lat, grid_lon):
     validate_domain_covers(forecast_ds["lat"].values, forecast_ds["lon"].values,
                             STUDY_LAT, STUDY_LON, label="Forecast")
 
-    forecast_ds = ensure_on_target_grid(forecast_ds, grid_lat, grid_lon, args.grid_file)
+    member_precip = None
+    if args.ensemble:
+        member_precip, forecast_ds = ensemble_members_and_mean(
+            forecast_ds, grid_lat, grid_lon, args.grid_file)
+        dates_all = pd.DatetimeIndex(forecast_ds["time"].values)
+    else:
+        if find_member_dim(forecast_ds) is not None:
+            raise ValueError("This forecast has a member dimension; run with --ensemble true.")
+        forecast_ds = ensure_on_target_grid(forecast_ds, grid_lat, grid_lon, args.grid_file)
 
     written = []
     all_hovmoller_jobs = []
@@ -519,6 +612,8 @@ def run_one_forecast(forecast_path, args, grid_lat, grid_lon):
         source_written, source_jobs = process_source(source, forecast_ds, ic_date, out_dir)
         written.extend(source_written)
         all_hovmoller_jobs.extend(source_jobs)
+        if member_precip is not None:
+            written.extend(write_ensemble_outputs(source, member_precip, dates_all, ic_date, out_dir))
 
     if not all_hovmoller_jobs:
         logger.warning("No Hovmoller plots to render for IC date %s (no source had a saved "

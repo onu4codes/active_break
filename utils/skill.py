@@ -324,3 +324,145 @@ def summarize_pac(by_lead, by_phase, lead_min=None, lead_max=None):
     summary = pd.DataFrame(rows, columns=["source", "lead_min", "lead_max", "n_leads", "mean_pac"])
     phase_summary = pd.DataFrame(phase_rows, columns=["source", "lead_min", "lead_max", "phase", "mean_pac"])
     return summary, phase_summary
+
+
+# ---------------------------------------------------------------------------
+# Ensemble: member pairs, CRPS and RPS for phase adherence.
+# Member pairs are kept apart from bcc_pairs.csv (which holds the ensemble mean),
+# so the deterministic-style metrics read the mean and the member metrics read these.
+# ---------------------------------------------------------------------------
+
+MEMBER_PAIRS_CSV = SKILL_DIR / "ensemble_pairs.csv"
+MEMBER_PAIR_COLUMNS = ["source", "ic_date", "member", "lead_day", "target_date",
+                       "fcst_pc1", "fcst_pc2", "obs_pc1", "obs_pc2"]
+
+
+def member_pair_rows(source, ic_date, member_pc1, member_pc2, fcst_dates, obs_pc1, obs_pc2, obs_dates):
+    """member_pc1 / member_pc2 : (n_members, n_time) normalised forecast PCs.
+    Returns one row per member per date that has an observed PC. Members are numbered from 1."""
+    rows = []
+    for i in range(np.shape(member_pc1)[0]):
+        member_rows, _ = pair_rows(source, ic_date, member_pc1[i], member_pc2[i], fcst_dates,
+                                   obs_pc1, obs_pc2, obs_dates)
+        for row in member_rows:
+            row = dict(row)
+            row["member"] = i + 1
+            rows.append(row)
+    return rows, len(rows)
+
+
+def write_member_pairs(source, ic_date, rows):
+    """Replace this source's member rows for this initial date, so a rerun doesn't duplicate them."""
+    new = pd.DataFrame(rows, columns=MEMBER_PAIR_COLUMNS)
+    ic_str = pd.Timestamp(ic_date).strftime("%Y-%m-%d")
+    if MEMBER_PAIRS_CSV.exists():
+        old = pd.read_csv(MEMBER_PAIRS_CSV, dtype={"ic_date": str, "target_date": str})
+        old = old[~((old["source"] == source) & (old["ic_date"] == ic_str))]
+        out = pd.concat([old, new], ignore_index=True)
+    else:
+        out = new
+    SKILL_DIR.mkdir(parents=True, exist_ok=True)
+    out.to_csv(MEMBER_PAIRS_CSV, index=False)
+    return MEMBER_PAIRS_CSV
+
+
+def read_member_pairs():
+    if not MEMBER_PAIRS_CSV.exists():
+        raise FileNotFoundError(f"No ensemble member pairs yet at {MEMBER_PAIRS_CSV}; "
+                                "run the forecast pipeline with --ensemble true first.")
+    return pd.read_csv(MEMBER_PAIRS_CSV, dtype={"ic_date": str, "target_date": str})
+
+
+def _member_cases(member_pairs):
+    """Yield (source, lead_day, member_f1, member_f2, obs_pc1, obs_pc2) for every case:
+    one case per source, initial date and target date, holding all of its members."""
+    keys = ["source", "ic_date", "lead_day", "target_date"]
+    for (src, _ic, lead, _t), g in member_pairs.groupby(keys):
+        yield (src, int(lead), g["fcst_pc1"].to_numpy(float), g["fcst_pc2"].to_numpy(float),
+               float(g["obs_pc1"].iloc[0]), float(g["obs_pc2"].iloc[0]))
+
+
+def crps_case(member_f1, member_f2, obs_pc1, obs_pc2):
+    """CRPS for one case with M members, bivariate PCs, using Euclidean distances:
+    mean_i |f_i - o|  -  1/(2 M^2) * sum_i sum_j |f_i - f_j|.  Lower is better."""
+    f1 = np.asarray(member_f1, dtype=float)
+    f2 = np.asarray(member_f2, dtype=float)
+    m = f1.size
+    term1 = np.mean(np.hypot(f1 - obs_pc1, f2 - obs_pc2))
+    d = np.hypot(f1[:, None] - f1[None, :], f2[:, None] - f2[None, :])
+    term2 = d.sum() / (2.0 * m * m)
+    return float(term1 - term2)
+
+
+def crps_by_lead(member_pairs):
+    """Mean CRPS over all cases at each source and lead day, and the number of cases."""
+    acc = {}
+    for src, lead, f1, f2, o1, o2 in _member_cases(member_pairs):
+        acc.setdefault((src, lead), []).append(crps_case(f1, f2, o1, o2))
+    out = [{"source": s, "lead_day": l, "n_cases": len(v), "crps": float(np.mean(v))}
+           for (s, l), v in acc.items()]
+    return (pd.DataFrame(out, columns=["source", "lead_day", "n_cases", "crps"])
+            .sort_values(["source", "lead_day"]).reset_index(drop=True))
+
+
+N_PHASES = 8
+
+
+def rps_case(member_f1, member_f2, obs_pc1, obs_pc2):
+    """Ranked probability score for phase adherence, one case.
+    P_j = fraction of members in phase j (j = 1..8); O is the one-hot observed phase.
+    Uses cumulative probabilities over the first m-1 categories and divides by m-1,
+    so the score runs from 0 (best) to 1 (worst). Returns (rps, observed_phase).
+    Phases are ordered 1..8 as numbered; no threshold is applied."""
+    ph = phase_index(np.asarray(member_f1, dtype=float), np.asarray(member_f2, dtype=float))
+    p = np.bincount(np.asarray(ph) - 1, minlength=N_PHASES) / float(np.size(ph))
+    k_obs = int(phase_index(obs_pc1, obs_pc2))
+    o = np.zeros(N_PHASES)
+    o[k_obs - 1] = 1.0
+    diff = np.cumsum(p)[:N_PHASES - 1] - np.cumsum(o)[:N_PHASES - 1]
+    return float(np.sum(diff ** 2) / (N_PHASES - 1)), k_obs
+
+
+def rps_tables(member_pairs):
+    """RPS per lead day (all cases) and per observed phase and lead day, for each source.
+    Returns (by_lead, by_phase)."""
+    lead_acc, phase_acc = {}, {}
+    for src, lead, f1, f2, o1, o2 in _member_cases(member_pairs):
+        score, k_obs = rps_case(f1, f2, o1, o2)
+        lead_acc.setdefault((src, lead), []).append(score)
+        phase_acc.setdefault((src, lead, k_obs), []).append(score)
+    by_lead = (pd.DataFrame([{"source": s, "lead_day": l, "n_cases": len(v), "rps": float(np.mean(v))}
+                             for (s, l), v in lead_acc.items()],
+                            columns=["source", "lead_day", "n_cases", "rps"])
+               .sort_values(["source", "lead_day"]).reset_index(drop=True))
+    by_phase = (pd.DataFrame([{"source": s, "lead_day": l, "phase": k, "n_cases": len(v),
+                               "rps": float(np.mean(v))} for (s, l, k), v in phase_acc.items()],
+                             columns=["source", "lead_day", "phase", "n_cases", "rps"])
+                .sort_values(["source", "lead_day", "phase"]).reset_index(drop=True))
+    return by_lead, by_phase
+
+
+def summarize_by_lead(by_lead, value_col, out_col, lead_min=None, lead_max=None):
+    """Plain mean across leads of one per-lead column, for each source over the chosen range."""
+    rows = []
+    for src, g in by_lead.groupby("source"):
+        lo = int(g["lead_day"].min()) if lead_min is None else lead_min
+        hi = int(g["lead_day"].max()) if lead_max is None else lead_max
+        sel = g[(g["lead_day"] >= lo) & (g["lead_day"] <= hi)]
+        rows.append({"source": src, "lead_min": lo, "lead_max": hi, "n_leads": int(len(sel)),
+                     out_col: float(sel[value_col].mean()) if len(sel) else float("nan")})
+    return pd.DataFrame(rows, columns=["source", "lead_min", "lead_max", "n_leads", out_col])
+
+
+def summarize_phase_by_lead(by_phase, value_col, out_col, lead_min=None, lead_max=None):
+    """Plain mean across leads of the per-phase value, for each source and phase."""
+    rows = []
+    for src, g in by_phase.groupby("source"):
+        lo = int(g["lead_day"].min()) if lead_min is None else lead_min
+        hi = int(g["lead_day"].max()) if lead_max is None else lead_max
+        sel = g[(g["lead_day"] >= lo) & (g["lead_day"] <= hi)]
+        for k in range(1, N_PHASES + 1):
+            vals = sel.loc[sel["phase"] == k, value_col]
+            rows.append({"source": src, "lead_min": lo, "lead_max": hi, "phase": k,
+                         out_col: float(vals.mean()) if len(vals) else float("nan")})
+    return pd.DataFrame(rows, columns=["source", "lead_min", "lead_max", "phase", out_col])

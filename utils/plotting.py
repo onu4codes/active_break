@@ -250,7 +250,9 @@ def plot_pac_wheel(values, title, output_path=None, lim=1.0):
     return fig
 
 
-def plot_pac_lead_rings(lead_values, mean_values, title, output_path=None, lim=1.0):
+def plot_pac_lead_rings(lead_values, mean_values, title, output_path=None, lim=1.0,
+                        cmap_name="RdBu_r", vmin=-1, vmax=1,
+                        cbar_label="PAC (lead rings); outer ring = mean across leads"):
     """PAC as concentric rings, one per lead day (inside out, shortest lead first), then a
     colourless ring with the average PAC across leads, then the region names on the outer band.
     Phase k wedge centred at (337.5 - 45(k-1)) deg CCW from East, as in the MISO phase diagrams.
@@ -259,8 +261,8 @@ def plot_pac_lead_rings(lead_values, mean_values, title, output_path=None, lim=1
     import matplotlib as mpl
     from .phase_diagram import REGION_BAND, phase_center_deg, draw_curved_text
 
-    cmap = plt.get_cmap("RdBu_r")
-    norm = mpl.colors.Normalize(vmin=-1, vmax=1)
+    cmap = plt.get_cmap(cmap_name)
+    norm = mpl.colors.Normalize(vmin=vmin, vmax=vmax)
     leads = sorted(lead_values)
     n = len(leads)
     inner, width = 0.22 * lim, 0.11 * lim
@@ -300,7 +302,7 @@ def plot_pac_lead_rings(lead_values, mean_values, title, output_path=None, lim=1
 
     sm = mpl.cm.ScalarMappable(norm=norm, cmap=cmap)
     cbar = fig.colorbar(sm, ax=ax, orientation="horizontal", fraction=0.035, pad=0.06)
-    cbar.set_label("PAC (lead rings); outer ring = mean across leads")
+    cbar.set_label(cbar_label)
     cbar.ax.tick_params(labelsize=7)
     fig.suptitle(title, fontsize=12, fontweight="bold")
     if output_path is not None:
@@ -309,7 +311,8 @@ def plot_pac_lead_rings(lead_values, mean_values, title, output_path=None, lim=1
     return fig
 
 
-def plot_pac_phase_by_lead(by_phase_src, source, output_path=None):
+def plot_pac_phase_by_lead(by_phase_src, source, output_path=None, value_col="pac",
+                           ylabel="PAC", ylim=(-1, 1)):
     """Average PAC per observed phase across lead days: 8 lines, one per phase, for one source.
     by_phase_src: rows with columns lead_day, phase, pac (already filtered to one source)."""
     import matplotlib.pyplot as plt
@@ -319,13 +322,13 @@ def plot_pac_phase_by_lead(by_phase_src, source, output_path=None):
     fig, ax = plt.subplots(figsize=(8, 5))
     for k in range(1, 9):
         g = by_phase_src[by_phase_src["phase"] == k].sort_values("lead_day")
-        ax.plot(g["lead_day"], g["pac"], marker="o", ms=3, lw=1.3,
+        ax.plot(g["lead_day"], g[value_col], marker="o", ms=3, lw=1.3,
                 color=cmap((k - 1) / 8), label=f"P{k}")
     ax.axhline(0, color="grey", lw=0.8)
-    ax.set_ylim(-1, 1)
+    ax.set_ylim(*ylim)
     ax.set_xlabel("Lead day")
-    ax.set_ylabel("PAC")
-    ax.set_title(f"PAC per phase across lead times, {source}")
+    ax.set_ylabel(ylabel)
+    ax.set_title(f"{ylabel} per phase across lead times, {source}")
     ax.grid(alpha=0.3)
     ax.legend(ncol=4, fontsize=8, title="Observed phase")
     fig.tight_layout()
@@ -335,7 +338,8 @@ def plot_pac_phase_by_lead(by_phase_src, source, output_path=None):
     return fig
 
 
-def plot_pac_phase_lines(phase_summary, output_path=None):
+def plot_pac_phase_lines(phase_summary, output_path=None, column="mean_pac",
+                         ylabel="Mean PAC across leads", ylim=(-1, 1)):
     """Mean PAC for each of the 8 phases across the lead range, one line per source."""
     import matplotlib.pyplot as plt
 
@@ -344,12 +348,93 @@ def plot_pac_phase_lines(phase_summary, output_path=None):
     for src, g in phase_summary.groupby("source"):
         g = g.sort_values("phase")
         rng = f"leads {int(g['lead_min'].iloc[0])}-{int(g['lead_max'].iloc[0])}"
-        ax.plot(g["phase"], g["mean_pac"], marker="o", color=colors.get(src), label=f"{src} ({rng})")
+        ax.plot(g["phase"], g[column], marker="o", color=colors.get(src), label=f"{src} ({rng})")
     ax.set_xticks(range(1, 9))
     ax.set_xlabel("Observed phase")
-    ax.set_ylabel("Mean PAC across leads")
-    ax.set_ylim(-1, 1)
+    ax.set_ylabel(ylabel)
+    ax.set_ylim(*ylim)
     ax.axhline(0, color="grey", lw=0.8)
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    if output_path is not None:
+        fig.savefig(output_path, dpi=150)
+        plt.close(fig)
+    return fig
+
+
+def _phase_frame(ax, r):
+    """Unit-circle phase frame: circle at radius r, spokes on the 45-degree wedge edges,
+    and phase labels P1-P8 at their centres (same layout as utils/phase_diagram.py)."""
+    from .phase_diagram import phase_center_deg
+    theta = np.linspace(0, 2 * np.pi, 361)
+    ax.plot(r * np.cos(theta), r * np.sin(theta), color="grey", lw=0.8)
+    for b in range(0, 360, 45):
+        a = np.radians(b)
+        ax.plot([0, r * np.cos(a)], [0, r * np.sin(a)], color="lightgrey", lw=0.6)
+    for k in range(1, 9):
+        a = np.radians(phase_center_deg(k))
+        ax.text(1.12 * r * np.cos(a), 1.12 * r * np.sin(a), f"P{k}", ha="center", va="center",
+                fontsize=9, color="dimgrey")
+    ax.set_aspect("equal")
+    ax.set_xlim(-1.25 * r, 1.25 * r)
+    ax.set_ylim(-1.25 * r, 1.25 * r)
+    ax.axis("off")
+
+
+def plot_ensemble_members(member_pc1, member_pc2, title, output_path=None):
+    """All ensemble members' forecast PC trajectories on one phase diagram.
+    member_pc1 / member_pc2 : (n_members, n_lead) normalised PCs."""
+    import matplotlib.pyplot as plt
+    p1 = np.asarray(member_pc1, dtype=float)
+    p2 = np.asarray(member_pc2, dtype=float)
+    r = max(2.0, float(np.nanmax(np.hypot(p1, p2))) * 1.05)
+    fig, ax = plt.subplots(figsize=(7.5, 7.5))
+    _phase_frame(ax, r)
+    for i in range(p1.shape[0]):
+        ax.plot(p1[i], p2[i], color="tab:blue", alpha=0.35, lw=0.8)
+        ax.scatter(p1[i], p2[i], s=6, color="tab:blue", alpha=0.35, zorder=3)
+    ax.set_title(f"{title}\n{p1.shape[0]} members")
+    if output_path is not None:
+        fig.savefig(output_path, dpi=150, bbox_inches="tight")
+        plt.close(fig)
+    return fig
+
+
+def plot_ensemble_mean_std(mean1, mean2, std1, std2, title, output_path=None):
+    """Ensemble-mean PC trajectory with a shaded +-1 standard deviation ellipse at each lead.
+    std1 / std2 : standard deviation across members of PC1 and PC2 at each lead (ddof 0)."""
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Ellipse
+    m1 = np.asarray(mean1, dtype=float)
+    m2 = np.asarray(mean2, dtype=float)
+    s1 = np.asarray(std1, dtype=float)
+    s2 = np.asarray(std2, dtype=float)
+    r = max(2.0, float(np.nanmax(np.hypot(m1, m2) + np.hypot(s1, s2))) * 1.05)
+    fig, ax = plt.subplots(figsize=(7.5, 7.5))
+    _phase_frame(ax, r)
+    for x, y, sx, sy in zip(m1, m2, s1, s2):
+        if np.isfinite(x) and np.isfinite(y) and np.isfinite(sx) and np.isfinite(sy):
+            ax.add_patch(Ellipse((x, y), 2 * sx, 2 * sy, color="tab:blue", alpha=0.15, lw=0, zorder=2))
+    ax.plot(m1, m2, color="navy", lw=1.5, zorder=3)
+    ax.scatter(m1, m2, s=8, color="navy", zorder=4)
+    ax.set_title(f"{title}\nmean PC with +-1 std across members")
+    if output_path is not None:
+        fig.savefig(output_path, dpi=150, bbox_inches="tight")
+        plt.close(fig)
+    return fig
+
+
+def plot_crps_by_lead(by_lead, output_path=None):
+    """CRPS against lead day, one line per source."""
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    for src, g in by_lead.groupby("source"):
+        g = g.sort_values("lead_day")
+        ax.plot(g["lead_day"], g["crps"], marker="o", ms=3, lw=1.3, label=src)
+    ax.set_xlabel("Lead day")
+    ax.set_ylabel("CRPS")
+    ax.set_title("CRPS by lead time (ensemble members)")
     ax.grid(alpha=0.3)
     ax.legend(fontsize=8)
     fig.tight_layout()
