@@ -234,8 +234,7 @@ def plot_pac_wheel(values, title, output_path=None, lim=1.0):
     region_r = lim * 1.3
     for k in range(1, 9):
         v = values[k - 1]
-        text = f"P{k}  {v:.2f}" if np.isfinite(v) else f"P{k}  --"
-        draw_curved_text(fig, ax, text, phase_center_deg(k), wedge_r,
+        draw_curved_text(fig, ax, f"P{k}", phase_center_deg(k), wedge_r,
                          fontsize=10, color="white", fontweight="bold")
     for ang, txt in REGION_BAND.items():
         draw_curved_text(fig, ax, txt, ang, region_r, fontsize=10, color="dimgrey")
@@ -282,9 +281,6 @@ def plot_pac_lead_rings(lead_values, mean_values, title, output_path=None, lim=1
             ang = phase_center_deg(k)
             ax.bar(np.radians(ang), width, width=np.radians(45), bottom=r0,
                    color=colour_fn(v), edgecolor="white", linewidth=1.0, zorder=1)
-            txt = f"{v:.2f}" if np.isfinite(v) else "--"
-            ax.text(np.radians(ang), r0 + width / 2, txt, ha="center", va="center",
-                    fontsize=7, color=text_colour_fn(v), zorder=3)
 
     for i, lead in enumerate(leads):
         r0 = inner + i * width
