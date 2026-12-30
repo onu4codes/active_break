@@ -212,7 +212,7 @@ def plot_pac_wheel(values, title, output_path=None, lim=1.0):
     from .phase_diagram import REGION_BAND, phase_center_deg, draw_curved_text
 
     values = np.asarray(values, dtype=float)
-    cmap = plt.get_cmap("Blues")
+    cmap = plt.get_cmap("RdBu_r")
     norm = mpl.colors.Normalize(vmin=-1, vmax=1)
 
     fig = plt.figure(figsize=(8.5, 8.5))
@@ -259,7 +259,7 @@ def plot_pac_lead_rings(lead_values, mean_values, title, output_path=None, lim=1
     import matplotlib as mpl
     from .phase_diagram import REGION_BAND, phase_center_deg, draw_curved_text
 
-    cmap = plt.get_cmap("Blues")
+    cmap = plt.get_cmap("RdBu_r")
     norm = mpl.colors.Normalize(vmin=-1, vmax=1)
     leads = sorted(lead_values)
     n = len(leads)
