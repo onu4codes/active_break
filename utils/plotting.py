@@ -202,41 +202,112 @@ def plot_phase_error_curves(by_lead, summary, output_path=None):
     return fig
 
 
-def plot_pac_wheel(values, title, output_path=None):
-    """PAC for phases 1-8 drawn as a wheel of 45-degree wedges, using the same phase
-    layout as utils/phase_diagram.py (phase k centred at (337.5 - 45(k-1)) deg, CCW from East).
+def plot_pac_wheel(values, title, output_path=None, lim=1.0):
+    """PAC for phases 1-8 as a circular phase diagram, laid out like the MISO phase
+    diagrams: phase k wedge centred at (337.5 - 45(k-1)) deg CCW from East, curved
+    'P<k> value' labels inside each wedge in white, and the region names on an outer band.
     values: 8 PAC values, phase 1 first. Colour is fixed to -1..1 so wheels are comparable."""
     import matplotlib.pyplot as plt
     import matplotlib as mpl
+    from .phase_diagram import REGION_BAND, phase_center_deg, draw_curved_text
 
     values = np.asarray(values, dtype=float)
-    centres = np.radians((337.5 - 45 * np.arange(8)) % 360)
     cmap = plt.get_cmap("Blues")
     norm = mpl.colors.Normalize(vmin=-1, vmax=1)
 
-    fig = plt.figure(figsize=(5.5, 5))
+    fig = plt.figure(figsize=(8.5, 8.5))
     ax = fig.add_subplot(projection="polar")
     ax.set_theta_zero_location("E")
     ax.set_theta_direction(1)
-    ax.bar(centres, np.ones(8), width=np.pi / 4, bottom=0,
-           color=[cmap(norm(v)) if np.isfinite(v) else "lightgrey" for v in values],
-           edgecolor="white", linewidth=1.5)
-    from .phase_diagram import REGION_BAND  # same region names as the phase diagrams
-    for k, (th, v) in enumerate(zip(centres, values), start=1):
-        label = f"P{k}\n{v:.2f}" if np.isfinite(v) else f"P{k}\n--"
-        ax.text(th, 0.55, label, ha="center", va="center", fontsize=9, color="white")
-    for deg, name in REGION_BAND.items():
-        ax.text(np.radians(deg), 1.14, name, ha="center", va="center", fontsize=8, color="dimgrey")
-    ax.set_ylim(0, 1.3)
+    ax.set_xticklabels([])
     ax.set_yticks([])
-    ax.set_xticks([])
     ax.spines["polar"].set_visible(False)
+
+    for k in range(1, 9):
+        v = values[k - 1]
+        colour = cmap(norm(v)) if np.isfinite(v) else "lightgrey"
+        ax.bar(np.radians(phase_center_deg(k)), lim, width=np.radians(45), bottom=0,
+               color=colour, edgecolor="white", linewidth=1.5, zorder=1)
+    ax.set_ylim(0, lim * 1.42)
+
+    wedge_r = lim * 0.62
+    region_r = lim * 1.3
+    for k in range(1, 9):
+        v = values[k - 1]
+        text = f"P{k}  {v:.2f}" if np.isfinite(v) else f"P{k}  --"
+        draw_curved_text(fig, ax, text, phase_center_deg(k), wedge_r,
+                         fontsize=10, color="white", fontweight="bold")
+    for ang, txt in REGION_BAND.items():
+        draw_curved_text(fig, ax, txt, ang, region_r, fontsize=10, color="dimgrey")
+
     sm = mpl.cm.ScalarMappable(norm=norm, cmap=cmap)
-    fig.colorbar(sm, ax=ax, shrink=0.6, pad=0.08, label="PAC")
-    ax.set_title(title, fontsize=10, pad=12)
-    fig.tight_layout()
+    cbar = fig.colorbar(sm, ax=ax, orientation="horizontal", fraction=0.04, pad=0.06)
+    cbar.set_label("PAC")
+    cbar.ax.tick_params(labelsize=7)
+    fig.suptitle(title, fontsize=12, fontweight="bold")
     if output_path is not None:
-        fig.savefig(output_path, dpi=150)
+        fig.savefig(output_path, dpi=150, bbox_inches="tight")
+        plt.close(fig)
+    return fig
+
+
+def plot_pac_lead_rings(lead_values, mean_values, title, output_path=None, lim=1.0):
+    """PAC as concentric rings, one per lead day (inside out, shortest lead first), then a
+    colourless ring with the average PAC across leads, then the region names on the outer band.
+    Phase k wedge centred at (337.5 - 45(k-1)) deg CCW from East, as in the MISO phase diagrams.
+    lead_values: dict {lead_day: 8 PAC values}; mean_values: 8 values, phase 1 first."""
+    import matplotlib.pyplot as plt
+    import matplotlib as mpl
+    from .phase_diagram import REGION_BAND, phase_center_deg, draw_curved_text
+
+    cmap = plt.get_cmap("Blues")
+    norm = mpl.colors.Normalize(vmin=-1, vmax=1)
+    leads = sorted(lead_values)
+    n = len(leads)
+    inner, width = 0.22 * lim, 0.11 * lim
+    mean_r0 = inner + n * width + 0.02 * lim
+    region_r = mean_r0 + width + 0.2 * lim
+
+    fig = plt.figure(figsize=(9, 9))
+    ax = fig.add_subplot(projection="polar")
+    ax.set_theta_zero_location("E")
+    ax.set_theta_direction(1)
+    ax.set_xticklabels([])
+    ax.set_yticks([])
+    ax.spines["polar"].set_visible(False)
+
+    def ring(vals, r0, colour_fn, text_colour_fn):
+        for k in range(1, 9):
+            v = vals[k - 1]
+            ang = phase_center_deg(k)
+            ax.bar(np.radians(ang), width, width=np.radians(45), bottom=r0,
+                   color=colour_fn(v), edgecolor="white", linewidth=1.0, zorder=1)
+            txt = f"{v:.2f}" if np.isfinite(v) else "--"
+            ax.text(np.radians(ang), r0 + width / 2, txt, ha="center", va="center",
+                    fontsize=7, color=text_colour_fn(v), zorder=3)
+
+    for i, lead in enumerate(leads):
+        r0 = inner + i * width
+        ring(np.asarray(lead_values[lead], dtype=float), r0,
+             lambda v: cmap(norm(v)) if np.isfinite(v) else "lightgrey",
+             lambda v: "white" if np.isfinite(v) and norm(v) > 0.6 else "#042C53")
+        ax.text(np.radians(180), r0 + width / 2, f"d{int(lead)}", ha="center", va="center",
+                fontsize=7, color="dimgrey", zorder=4)
+
+    ring(np.asarray(mean_values, dtype=float), mean_r0,
+         lambda v: "white",
+         lambda v: "black")
+    ax.set_ylim(0, region_r + 0.25 * lim)
+    for ang, txt in REGION_BAND.items():
+        draw_curved_text(fig, ax, txt, ang, region_r, fontsize=10, color="dimgrey")
+
+    sm = mpl.cm.ScalarMappable(norm=norm, cmap=cmap)
+    cbar = fig.colorbar(sm, ax=ax, orientation="horizontal", fraction=0.035, pad=0.06)
+    cbar.set_label("PAC (lead rings); outer ring = mean across leads")
+    cbar.ax.tick_params(labelsize=7)
+    fig.suptitle(title, fontsize=12, fontweight="bold")
+    if output_path is not None:
+        fig.savefig(output_path, dpi=150, bbox_inches="tight")
         plt.close(fig)
     return fig
 
