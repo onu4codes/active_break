@@ -9,6 +9,7 @@ Writes to data/forecasts/skill/:
   pac_by_lead.csv, pac_by_phase.csv, pac_summary.csv, pac_phase_summary.csv
   pac_rings_<source>.png                lead rings (one per lead) plus outer mean ring
   pac_phase_lines.png                   mean PAC per phase, one line per source
+  pac_phase_by_lead_<source>.png        PAC per phase across lead days, 8 lines per source
 
     python scripts/compute_pac.py
     python scripts/compute_pac.py --sources GPCP --lead-min 1 --lead-max 30
@@ -21,7 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[1].resolve()))
 
 from utils import skill  # noqa: E402
-from utils.plotting import plot_pac_lead_rings, plot_pac_phase_lines  # noqa: E402
+from utils.plotting import plot_pac_lead_rings, plot_pac_phase_lines, plot_pac_phase_by_lead  # noqa: E402
 
 logger = logging.getLogger("compute_pac")
 
@@ -71,6 +72,8 @@ def main():
                             output_path=pac_dir / f"pac_rings_{src}.png")
         n_wheels = len(lead_values)
     plot_pac_phase_lines(phase_summary, output_path=pac_dir / "pac_phase_lines.png")
+    for src, g in by_phase.groupby("source"):
+        plot_pac_phase_by_lead(g, src, output_path=pac_dir / f"pac_phase_by_lead_{src}.png")
 
     logger.info("Wrote CSVs, one lead-ring figure per source (last: %d leads) and the line plot to %s",
                 n_wheels, pac_dir)

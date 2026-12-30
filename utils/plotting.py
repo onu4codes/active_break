@@ -309,6 +309,32 @@ def plot_pac_lead_rings(lead_values, mean_values, title, output_path=None, lim=1
     return fig
 
 
+def plot_pac_phase_by_lead(by_phase_src, source, output_path=None):
+    """Average PAC per observed phase across lead days: 8 lines, one per phase, for one source.
+    by_phase_src: rows with columns lead_day, phase, pac (already filtered to one source)."""
+    import matplotlib.pyplot as plt
+    import matplotlib as mpl
+
+    cmap = plt.get_cmap("hsv")
+    fig, ax = plt.subplots(figsize=(8, 5))
+    for k in range(1, 9):
+        g = by_phase_src[by_phase_src["phase"] == k].sort_values("lead_day")
+        ax.plot(g["lead_day"], g["pac"], marker="o", ms=3, lw=1.3,
+                color=cmap((k - 1) / 8), label=f"P{k}")
+    ax.axhline(0, color="grey", lw=0.8)
+    ax.set_ylim(-1, 1)
+    ax.set_xlabel("Lead day")
+    ax.set_ylabel("PAC")
+    ax.set_title(f"PAC per phase across lead times, {source}")
+    ax.grid(alpha=0.3)
+    ax.legend(ncol=4, fontsize=8, title="Observed phase")
+    fig.tight_layout()
+    if output_path is not None:
+        fig.savefig(output_path, dpi=150)
+        plt.close(fig)
+    return fig
+
+
 def plot_pac_phase_lines(phase_summary, output_path=None):
     """Mean PAC for each of the 8 phases across the lead range, one line per source."""
     import matplotlib.pyplot as plt
