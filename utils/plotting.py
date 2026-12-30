@@ -287,13 +287,14 @@ def plot_pac_lead_rings(lead_values, mean_values, title, output_path=None, lim=1
         ring(np.asarray(lead_values[lead], dtype=float), r0,
              lambda v: cmap(norm(v)) if np.isfinite(v) else "lightgrey",
              lambda v: "white" if np.isfinite(v) and norm(v) > 0.6 else "#042C53")
-        ax.text(np.radians(180), r0 + width / 2, f"d{int(lead)}", ha="center", va="center",
-                fontsize=7, color="dimgrey", zorder=4)
 
     ring(np.asarray(mean_values, dtype=float), mean_r0,
          lambda v: "white",
          lambda v: "black")
-    ax.set_ylim(0, region_r + 0.25 * lim)
+    outer_r = region_r + 0.2 * lim
+    theta = np.linspace(0, 2 * np.pi, 361)
+    ax.plot(theta, np.full_like(theta, outer_r), color="dimgrey", lw=0.8, zorder=2)
+    ax.set_ylim(0, outer_r + 0.05 * lim)
     for ang, txt in REGION_BAND.items():
         draw_curved_text(fig, ax, txt, ang, region_r, fontsize=10, color="dimgrey")
 
