@@ -200,3 +200,63 @@ def plot_phase_error_curves(by_lead, summary, output_path=None):
         fig.savefig(output_path, dpi=150)
         plt.close(fig)
     return fig
+
+
+def plot_pac_wheel(values, title, output_path=None):
+    """PAC for phases 1-8 drawn as a wheel of 45-degree wedges, using the same phase
+    layout as utils/phase_diagram.py (phase k centred at (337.5 - 45(k-1)) deg, CCW from East).
+    values: 8 PAC values, phase 1 first. Colour is fixed to -1..1 so wheels are comparable."""
+    import matplotlib.pyplot as plt
+    import matplotlib as mpl
+
+    values = np.asarray(values, dtype=float)
+    centres = np.radians((337.5 - 45 * np.arange(8)) % 360)
+    cmap = plt.get_cmap("Blues")
+    norm = mpl.colors.Normalize(vmin=-1, vmax=1)
+
+    fig = plt.figure(figsize=(5.5, 5))
+    ax = fig.add_subplot(projection="polar")
+    ax.set_theta_zero_location("E")
+    ax.set_theta_direction(1)
+    ax.bar(centres, np.ones(8), width=np.pi / 4, bottom=0,
+           color=[cmap(norm(v)) if np.isfinite(v) else "lightgrey" for v in values],
+           edgecolor="white", linewidth=1.5)
+    for k, (th, v) in enumerate(zip(centres, values), start=1):
+        label = f"P{k}\n{v:.2f}" if np.isfinite(v) else f"P{k}\n--"
+        ax.text(th, 0.55, label, ha="center", va="center", fontsize=9)
+    ax.set_ylim(0, 1)
+    ax.set_yticks([])
+    ax.set_xticks([])
+    ax.spines["polar"].set_visible(False)
+    sm = mpl.cm.ScalarMappable(norm=norm, cmap=cmap)
+    fig.colorbar(sm, ax=ax, shrink=0.6, pad=0.08, label="PAC")
+    ax.set_title(title, fontsize=10, pad=12)
+    fig.tight_layout()
+    if output_path is not None:
+        fig.savefig(output_path, dpi=150)
+        plt.close(fig)
+    return fig
+
+
+def plot_pac_phase_lines(phase_summary, output_path=None):
+    """Mean PAC for each of the 8 phases across the lead range, one line per source."""
+    import matplotlib.pyplot as plt
+
+    colors = {"GPCP": "tab:blue", "IMERG": "tab:orange"}
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    for src, g in phase_summary.groupby("source"):
+        g = g.sort_values("phase")
+        rng = f"leads {int(g['lead_min'].iloc[0])}-{int(g['lead_max'].iloc[0])}"
+        ax.plot(g["phase"], g["mean_pac"], marker="o", color=colors.get(src), label=f"{src} ({rng})")
+    ax.set_xticks(range(1, 9))
+    ax.set_xlabel("Observed phase")
+    ax.set_ylabel("Mean PAC across leads")
+    ax.set_ylim(-1, 1)
+    ax.axhline(0, color="grey", lw=0.8)
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    if output_path is not None:
+        fig.savefig(output_path, dpi=150)
+        plt.close(fig)
+    return fig

@@ -256,3 +256,71 @@ def summarize_phase_error(by_lead, lead_min=None, lead_max=None):
         })
     return pd.DataFrame(rows, columns=["source", "lead_min", "lead_max", "n_leads",
                                        "mean_abs_phase_error_deg", "mean_signed_phase_error_deg"])
+
+
+def _phase_centres_deg(k):
+    """Centre of phase k (1-8) in degrees CCW from East, the same convention as
+    utils/phase_diagram.py: (337.5 - 45 * (k - 1)) mod 360."""
+    return (337.5 - 45 * (np.asarray(k) - 1)) % 360
+
+
+def phase_index(pc1, pc2):
+    """Phase 1-8 of a PC vector, using the wedges drawn by utils/phase_diagram.py.
+    Each wedge spans 45 degrees centred on its phase centre."""
+    a = np.degrees(np.arctan2(np.asarray(pc2, dtype=float), np.asarray(pc1, dtype=float))) % 360
+    u = (337.5 - a) % 360
+    return (np.floor((u + 22.5) / 45).astype(int) % 8) + 1
+
+
+def pac_per_case(fcst_pc1, fcst_pc2, obs_pc1, obs_pc2):
+    """Phase adherence per case: the dot product of the two snapped unit vectors.
+    Each vector is placed at the centre of the phase it falls in, so the value is
+    cos(theta_obs - theta_fcst) between those centres: 1 for the same phase, 0.71 for
+    neighbouring phases, 0 two phases apart. The amplitude is not used."""
+    ko = phase_index(obs_pc1, obs_pc2)
+    kf = phase_index(fcst_pc1, fcst_pc2)
+    return np.cos(np.radians(_phase_centres_deg(ko) - _phase_centres_deg(kf)))
+
+
+def pac_tables(pairs):
+    """Per-lead PAC over all cases, and PAC per observed phase, for each source and lead.
+    Returns (by_lead, by_phase)."""
+    p = pairs.copy()
+    p["pac"] = pac_per_case(p["fcst_pc1"], p["fcst_pc2"], p["obs_pc1"], p["obs_pc2"])
+    p["phase"] = phase_index(p["obs_pc1"], p["obs_pc2"])
+
+    lead_rows = []
+    for (src, lead), g in p.groupby(["source", "lead_day"]):
+        lead_rows.append({"source": src, "lead_day": int(lead), "n_cases": int(len(g)),
+                          "pac": float(g["pac"].mean())})
+    by_lead = (pd.DataFrame(lead_rows, columns=["source", "lead_day", "n_cases", "pac"])
+               .sort_values(["source", "lead_day"]).reset_index(drop=True))
+
+    phase_rows = []
+    for (src, lead, k), g in p.groupby(["source", "lead_day", "phase"]):
+        phase_rows.append({"source": src, "lead_day": int(lead), "phase": int(k),
+                           "n_cases": int(len(g)), "pac": float(g["pac"].mean())})
+    by_phase = (pd.DataFrame(phase_rows, columns=["source", "lead_day", "phase", "n_cases", "pac"])
+                .sort_values(["source", "lead_day", "phase"]).reset_index(drop=True))
+    return by_lead, by_phase
+
+
+def summarize_pac(by_lead, by_phase, lead_min=None, lead_max=None):
+    """Plain mean across leads, over the chosen lead range, of the all-phase PAC and of
+    the PAC for each phase. Returns (summary, phase_summary)."""
+    rows = []
+    phase_rows = []
+    for src, g in by_lead.groupby("source"):
+        lo = int(g["lead_day"].min()) if lead_min is None else lead_min
+        hi = int(g["lead_day"].max()) if lead_max is None else lead_max
+        sel = g[(g["lead_day"] >= lo) & (g["lead_day"] <= hi)]
+        rows.append({"source": src, "lead_min": lo, "lead_max": hi, "n_leads": int(len(sel)),
+                     "mean_pac": float(sel["pac"].mean()) if len(sel) else float("nan")})
+        gp = by_phase[(by_phase["source"] == src) & (by_phase["lead_day"] >= lo) & (by_phase["lead_day"] <= hi)]
+        for k in range(1, 9):
+            vals = gp.loc[gp["phase"] == k, "pac"]
+            phase_rows.append({"source": src, "lead_min": lo, "lead_max": hi, "phase": k,
+                               "mean_pac": float(vals.mean()) if len(vals) else float("nan")})
+    summary = pd.DataFrame(rows, columns=["source", "lead_min", "lead_max", "n_leads", "mean_pac"])
+    phase_summary = pd.DataFrame(phase_rows, columns=["source", "lead_min", "lead_max", "phase", "mean_pac"])
+    return summary, phase_summary
