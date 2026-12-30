@@ -221,10 +221,13 @@ def plot_pac_wheel(values, title, output_path=None):
     ax.bar(centres, np.ones(8), width=np.pi / 4, bottom=0,
            color=[cmap(norm(v)) if np.isfinite(v) else "lightgrey" for v in values],
            edgecolor="white", linewidth=1.5)
+    from .phase_diagram import REGION_BAND  # same region names as the phase diagrams
     for k, (th, v) in enumerate(zip(centres, values), start=1):
         label = f"P{k}\n{v:.2f}" if np.isfinite(v) else f"P{k}\n--"
-        ax.text(th, 0.55, label, ha="center", va="center", fontsize=9)
-    ax.set_ylim(0, 1)
+        ax.text(th, 0.55, label, ha="center", va="center", fontsize=9, color="white")
+    for deg, name in REGION_BAND.items():
+        ax.text(np.radians(deg), 1.14, name, ha="center", va="center", fontsize=8, color="dimgrey")
+    ax.set_ylim(0, 1.3)
     ax.set_yticks([])
     ax.set_xticks([])
     ax.spines["polar"].set_visible(False)
